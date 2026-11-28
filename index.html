@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BGU Radio — תחנת הרדיו של אוניברסיטת בן-גוריון</title>
+  <meta name="description" content="תחנת הרדיו הרשמית של אוניברסיטת בן-גוריון בנגב. מוזיקה, תוכניות, העשרה ותרבות קמפוס. האזינו לשידור חי עכשיו!">
+  <meta name="keywords" content="BGU Radio, רדיו בן גוריון, תחנת רדיו, אוניברסיטת בן גוריון, נגב, שידור חי, מוזיקה">
+  <meta name="theme-color" content="#0b1220">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="he_IL">
+  <meta property="og:site_name" content="BGU Radio">
+  <meta property="og:title" content="BGU Radio — תחנת הרדיו של אוניברסיטת בן-גוריון">
+  <meta property="og:description" content="משדרים מהנגב ליקום! האזינו לשידור החי של תחנת הרדיו הרשמית של אוניברסיטת בן-גוריון בנגב.">
+  <meta property="og:image" content="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/render/image/public/base44-prod/public/68eebad6d828821440f9a7e3/914c365ba_PNG.png?width=1200&height=630&resize=contain">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="BGU Radio - לראש העמוד">
+        <img class="brand-logo" src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/render/image/public/base44-prod/public/68eebad6d828821440f9a7e3/914c365ba_PNG.png?width=120&height=120&resize=contain" alt="" width="40" height="40" onerror="this.style.display='none'">
+        <span class="brand-text">BGU <b>Radio</b></span>
+      </a>
+      <nav class="nav" aria-label="ניווט ראשי">
+        <a href="#listen">האזנה</a>
+        <a href="#about">אודות</a>
+        <a href="#how">איך מאזינים</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero" id="listen">
+      <div class="glow glow-a"></div>
+      <div class="glow glow-b"></div>
+      <div class="wrap hero-inner">
+        <div class="hero-copy">
+          <span class="live-pill" id="livePill"><i></i> שידור חי</span>
+          <h1>משדרים מהנגב <span class="grad">ליקום</span></h1>
+          <p class="lead">תחנת הרדיו הרשמית של אוניברסיטת בן-גוריון בנגב. מוזיקה, תוכניות, העשרה ותרבות קמפוס — ישירות אליכם.</p>
+        </div>
+
+        <div class="player" id="player" role="region" aria-label="נגן שידור חי">
+          <div class="player-top">
+            <div class="eq" id="eq" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="player-meta">
+              <div class="player-title">BGU Radio</div>
+              <div class="player-status" id="status" aria-live="polite">לחצו על הכפתור כדי להתחיל להאזין</div>
+            </div>
+          </div>
+
+          <div class="controls">
+            <button class="play" id="playBtn" type="button" aria-label="נגן">
+              <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+              <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+              <svg class="ico-load" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="40 20"/></svg>
+            </button>
+
+            <div class="volume">
+              <button class="mute" id="muteBtn" type="button" aria-label="השתק">
+                <svg class="ico-vol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 4V6L7 10H3zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+                <svg class="ico-muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 4V6L7 10H3zm13.6 2 2.4-2.4-1.4-1.4-2.4 2.4-2.4-2.4-1.4 1.4 2.4 2.4-2.4 2.4 1.4 1.4 2.4-2.4 2.4 2.4 1.4-1.4z"/></svg>
+              </button>
+              <input id="volume" type="range" min="0" max="100" value="80" aria-label="עוצמת קול">
+            </div>
+          </div>
+
+          <audio id="audio" preload="none" playsinline></audio>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="about">
+      <div class="wrap">
+        <h2>אודות התחנה</h2>
+        <div class="cards">
+          <article class="card">
+            <div class="card-ico">🎵</div>
+            <h3>מוזיקה</h3>
+            <p>מגוון ז'אנרים וסגנונות, מהלהיטים ועד גילויים חדשים — הסאונדטראק של חיי הקמפוס.</p>
+          </article>
+          <article class="card">
+            <div class="card-ico">🎙️</div>
+            <h3>תוכניות</h3>
+            <p>תוכניות בהגשת סטודנטיות וסטודנטים: שיחות, ראיונות, תרבות ובידור.</p>
+          </article>
+          <article class="card">
+            <div class="card-ico">🎓</div>
+            <h3>קהילה וקמפוס</h3>
+            <p>הרדיו של הקהילה — מה שקורה באוניברסיטה ובנגב, מהקהילה ובשבילה.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt" id="how">
+      <div class="wrap">
+        <h2>איך מאזינים?</h2>
+        <ol class="steps">
+          <li><b>לוחצים על כפתור ההפעלה</b> בנגן שבראש העמוד.</li>
+          <li><b>מכוונים את העוצמה</b> לפי הנוחות שלכם.</li>
+          <li><b>נהנים!</b> השידור ממשיך גם כשהמסך נעול (בהתאם למכשיר ולדפדפן).</li>
+        </ol>
+        <p class="note">אם השידור נעצר או לא מתחיל, נסו ללחוץ שוב על כפתור ההפעלה — הנגן יתחבר מחדש לשידור.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>© <span id="year"></span> BGU Radio — תחנת הרדיו של אוניברסיטת בן-גוריון</span>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
