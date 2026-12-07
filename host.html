@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a103c">
+<title>עיצוב שדרן/ית · BGU Radio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="host-page">
+<div class="wrap">
+  <div class="host-top">
+    <h1 class="px" style="font-size:1rem;line-height:1.6">עיצוב שדרן/ית</h1>
+    <a class="btn small" href="index.html">🎙️ חזרה לאולפן</a>
+  </div>
+
+  <div class="host-layout">
+    <div class="preview-box">
+      <canvas id="hostCanvas" width="24" height="30" aria-label="תצוגה מקדימה של הדמות"></canvas>
+      <p id="previewName" style="margin-top:10px;font-weight:800"></p>
+    </div>
+
+    <div id="controls">
+      <div class="opt-group"><h3>שם (כמו שמופיע בסטרים)</h3>
+        <input id="name" class="name-input" type="text" maxlength="40" placeholder="השם שלך כשדרן/ית">
+        <p class="hint">כשמישהו משדר בשידור חי, האתר מחפש את שם השדרן/ית שמגיע מהסטרים, ואם הוא נמצא ברשימה הדמות שלו יושבת באולפן. עד אז יושב שם בן־גוריון.</p>
+      </div>
+      <div id="groups"></div>
+      <div class="actions">
+        <button id="random" class="btn" type="button">🎲 אקראי</button>
+        <button id="reset" class="btn" type="button">↺ בן־גוריון</button>
+        <button id="save" class="btn primary" type="button">💾 שמירה במכשיר</button>
+        <a class="btn" href="index.html?preview=1">👀 איך זה נראה באולפן</a>
+        <button id="copy" class="btn" type="button">📋 העתקת קוד לאתר</button>
+      </div>
+      <p class="hint">שמירה במכשיר נשארת רק בדפדפן הזה, ורק אצלך מוצגת ב"איך זה נראה באולפן".
+      כדי שהדמות תופיע לכל המאזינים, צריך להעתיק את הקוד ולהדביק אותו בקובץ <b>hosts.json</b> בריפו של האתר.</p>
+    </div>
+  </div>
+</div>
+<script src="avatar.js"></script>
+<script src="host.js"></script>
+</body>
+</html>
