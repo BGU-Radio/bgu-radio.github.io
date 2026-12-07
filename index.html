@@ -1,124 +1,988 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BGU Radio — תחנת הרדיו של אוניברסיטת בן-גוריון</title>
-  <meta name="description" content="תחנת הרדיו הרשמית של אוניברסיטת בן-גוריון בנגב. מוזיקה, תוכניות, העשרה ותרבות קמפוס. האזינו לשידור חי עכשיו!">
-  <meta name="keywords" content="BGU Radio, רדיו בן גוריון, תחנת רדיו, אוניברסיטת בן גוריון, נגב, שידור חי, מוזיקה">
-  <meta name="theme-color" content="#0b1220">
-  <meta property="og:type" content="website">
-  <meta property="og:locale" content="he_IL">
-  <meta property="og:site_name" content="BGU Radio">
-  <meta property="og:title" content="BGU Radio — תחנת הרדיו של אוניברסיטת בן-גוריון">
-  <meta property="og:description" content="משדרים מהנגב ליקום! האזינו לשידור החי של תחנת הרדיו הרשמית של אוניברסיטת בן-גוריון בנגב.">
-  <meta property="og:image" content="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/render/image/public/base44-prod/public/68eebad6d828821440f9a7e3/914c365ba_PNG.png?width=1200&height=630&resize=contain">
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BGU RADIO | שידור חי</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --sky-top: #1a103c;
+            --sky-bottom: #ff6b4a;
+            --sun-color: #ffd166;
+            --mountain-far: #4a2545;
+            --mountain-mid: #7c3648;
+            --mountain-near: #2b142c;
+            --room-wall: #23192d;
+            --room-trim: #140e1a;
+            --desk-color: #5c3a21;
+            --desk-top: #8c5832;
+            --accent: #ff5e3a;
+            --pixel-border: 4px solid #0d0912;
+        }
+
+        /* ערכות נושא לפי שעות היום */
+        body.time-morning {
+            --sky-top: #4ea8de;
+            --sky-bottom: #ffcad4;
+            --sun-color: #fff3b0;
+            --mountain-far: #8e7dbe;
+            --mountain-mid: #b5838d;
+            --mountain-near: #6d6875;
+            --room-wall: #3d3447;
+        }
+
+        body.time-day {
+            --sky-top: #3a86ff;
+            --sky-bottom: #a2d2ff;
+            --sun-color: #ffbe0b;
+            --mountain-far: #c9895b;
+            --mountain-mid: #e09f67;
+            --mountain-near: #9c6644;
+            --room-wall: #4a3f35;
+        }
+
+        body.time-sunset {
+            --sky-top: #2b193d;
+            --sky-bottom: #ff7b54;
+            --sun-color: #ffb26b;
+            --mountain-far: #592941;
+            --mountain-mid: #8c3b4a;
+            --mountain-near: #331832;
+            --room-wall: #24172b;
+        }
+
+        body.time-night {
+            --sky-top: #090a14;
+            --sky-bottom: #1b263b;
+            --sun-color: #f8f9fa; /* ירח */
+            --mountain-far: #1b263b;
+            --mountain-mid: #27374d;
+            --mountain-near: #0d1321;
+            --room-wall: #151824;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            image-rendering: pixelated;
+        }
+
+        body, html {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Rubik', sans-serif;
+            background-color: var(--room-wall);
+            color: #fff;
+            user-select: none;
+        }
+
+        .pixel-font {
+            font-family: 'Press Start 2P', monospace;
+        }
+
+        /* ================= מכולה ראשית ================= */
+        #app {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* ================= חדר הרדיו (מצב מלא) ================= */
+        #studio-view {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+            overflow: hidden;
+        }
+
+        /* פאנל שליטה עליון בתוך האולפן */
+        .top-hud {
+            position: relative;
+            z-index: 20;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            background: rgba(13, 9, 18, 0.75);
+            border-bottom: var(--pixel-border);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .on-air-sign {
+            background: #2a0808;
+            color: #661a1a;
+            border: 3px solid #000;
+            padding: 6px 10px;
+            font-size: 0.7rem;
+            letter-spacing: 1px;
+            box-shadow: inset 0 0 8px #000;
+            transition: all 0.2s;
+        }
+
+        .on-air-sign.active {
+            background: #e63946;
+            color: #fff;
+            box-shadow: 0 0 15px #e63946, inset 0 0 5px #fff;
+            animation: blinkSign 2s infinite;
+        }
+
+        @keyframes blinkSign {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+
+        .hud-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .pixel-btn {
+            background: #2b2d42;
+            color: #fff;
+            border: 3px solid #000;
+            box-shadow: inset -3px -3px 0px rgba(0,0,0,0.4), inset 3px 3px 0px rgba(255,255,255,0.2);
+            padding: 10px 16px;
+            font-family: 'Rubik', sans-serif;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: transform 0.1s;
+        }
+
+        .pixel-btn:active {
+            transform: translateY(2px);
+            box-shadow: inset 2px 2px 0px rgba(0,0,0,0.5);
+        }
+
+        .pixel-btn.primary {
+            background: var(--accent);
+        }
+
+        .pixel-btn.small {
+            padding: 8px 10px;
+            font-size: 0.8rem;
+        }
+
+        /* ================= החלון והרי הערבה (Canvas) ================= */
+        .studio-window-frame {
+            position: absolute;
+            top: 85px;
+            left: 5%;
+            right: 5%;
+            bottom: 24%;
+            border: 8px solid #140e1a;
+            box-shadow: 0 0 0 4px #3d2c4d, inset 0 0 20px rgba(0,0,0,0.6);
+            z-index: 1;
+            overflow: hidden;
+            background: linear-gradient(to bottom, var(--sky-top), var(--sky-bottom));
+        }
+
+        /* חלוקת זכוכיות לחלון (רק במחשב) */
+        .window-panes {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            z-index: 3;
+        }
+
+        .window-pane {
+            border-left: 6px solid #140e1a;
+        }
+        .window-pane:last-child {
+            border-left: none;
+        }
+
+        #aravaCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* ================= אלמנטים דקורטיביים למחשב בלבד ================= */
+        .desktop-decor {
+            position: absolute;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .shelf-left {
+            top: 110px;
+            left: 1.5%;
+            width: 3%;
+            height: 220px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .shelf-board {
+            height: 10px;
+            background: #5c3a21;
+            border: 2px solid #000;
+            position: relative;
+        }
+
+        .cactus-pot {
+            position: absolute;
+            bottom: 10px;
+            left: 4px;
+            width: 16px;
+            height: 24px;
+            background: #2a9d8f;
+            border: 2px solid #000;
+        }
+
+        /* ================= אזור השדרן והשולחן ================= */
+        .broadcast-stage {
+            position: relative;
+            z-index: 10;
+            margin-top: auto;
+            width: 100%;
+            height: 55%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        /* דמות בן גוריון פיקסלית (SVG חד) */
+        .host-container {
+            position: relative;
+            margin-bottom: -18px;
+            z-index: 11;
+            transition: transform 0.2s;
+        }
+
+        .host-container.speaking {
+            animation: hostBounce 0.4s infinite alternate;
+        }
+
+        @keyframes hostBounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-4px); }
+        }
+
+        /* הכיסא */
+        .studio-chair {
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 110px;
+            height: 130px;
+            background: #1d1e2c;
+            border: 4px solid #000;
+            border-radius: 12px 12px 0 0;
+            z-index: -1;
+        }
+
+        /* שולחן השידור והמקלט */
+        .studio-desk {
+            width: 100%;
+            height: 120px;
+            background: var(--desk-color);
+            border-top: 14px solid var(--desk-top);
+            box-shadow: 0 -4px 0 #000;
+            position: relative;
+            z-index: 12;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .desk-equipment {
+            position: relative;
+            top: -54px;
+            display: flex;
+            align-items: flex-end;
+            gap: 40px;
+        }
+
+        /* מקלט רדיו רטרו פיקסלי */
+        .radio-receiver {
+            width: 140px;
+            height: 50px;
+            background: #333533;
+            border: 4px solid #000;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 10px;
+            box-shadow: inset 0 3px 0 #555;
+        }
+
+        .receiver-dial {
+            width: 75px;
+            height: 24px;
+            background: #f4a261;
+            border: 2px solid #000;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .receiver-needle {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: #e63946;
+            left: 30%;
+            transition: left 0.5s;
+        }
+
+        .receiver-knobs {
+            display: flex;
+            gap: 6px;
+        }
+
+        .knob {
+            width: 16px;
+            height: 16px;
+            background: #adb5bd;
+            border: 2px solid #000;
+            border-radius: 50%;
+        }
+
+        /* מיקרופון על זרוע */
+        .mic-stand {
+            width: 6px;
+            height: 55px;
+            background: #111;
+            position: relative;
+            transform: rotate(-15deg);
+        }
+
+        .mic-head {
+            position: absolute;
+            top: -16px;
+            left: -7px;
+            width: 20px;
+            height: 26px;
+            background: #6c757d;
+            border: 3px solid #000;
+            border-radius: 4px;
+        }
+
+        /* פאנל נגן תחתון במצב אולפן */
+        .studio-player-bar {
+            position: absolute;
+            bottom: 16px;
+            z-index: 20;
+            background: rgba(13, 9, 18, 0.9);
+            border: 4px solid #000;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            width: 90%;
+            max-width: 600px;
+        }
+
+        .now-playing-info {
+            flex: 1;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .host-tag {
+            font-size: 0.75rem;
+            color: var(--sun-color);
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .marquee-wrapper {
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .marquee-text {
+            display: inline-block;
+            white-space: nowrap;
+            font-size: 0.95rem;
+            font-weight: 700;
+            animation: marquee 14s linear infinite;
+        }
+
+        @keyframes marquee {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        /* ================= מצב מכווץ (מיני-פאנל עליון לספרייה) ================= */
+        body.library-mode #studio-view {
+            height: 68px;
+            border-bottom: var(--pixel-border);
+            background: #0d0912;
+        }
+
+        body.library-mode .top-hud,
+        body.library-mode .studio-window-frame,
+        body.library-mode .broadcast-stage,
+        body.library-mode .desktop-decor {
+            display: none !important;
+        }
+
+        #mini-top-bar {
+            display: none;
+            width: 100%;
+            height: 100%;
+            padding: 0 20px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            background: #140e1a;
+        }
+
+        body.library-mode #mini-top-bar {
+            display: flex;
+        }
+
+        /* ================= מערכת חיפוש פרקי עבר (ספרייה) ================= */
+        #library-view {
+            display: none;
+            flex: 1;
+            width: 100%;
+            background: #1a1625;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        body.library-mode #library-view {
+            display: block;
+        }
+
+        .library-container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .library-header {
+            margin-bottom: 24px;
+        }
+
+        .library-header h2 {
+            font-size: 1.5rem;
+            margin-bottom: 16px;
+            color: var(--sun-color);
+        }
+
+        .search-controls {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .pixel-input {
+            flex: 1;
+            min-width: 220px;
+            background: #0d0912;
+            border: 3px solid #000;
+            color: #fff;
+            padding: 12px 16px;
+            font-family: 'Rubik', sans-serif;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .pixel-input:focus {
+            border-color: var(--accent);
+        }
+
+        .episodes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .episode-card {
+            background: #251f33;
+            border: 3px solid #000;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 12px;
+            box-shadow: 4px 4px 0 #000;
+        }
+
+        .ep-meta {
+            font-size: 0.8rem;
+            color: #a89ec9;
+        }
+
+        .ep-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        /* ================= התאמות מיוחדות לטלפון (מובייל) ================= */
+        @media (max-width: 768px) {
+            /* בטלפון: חלון נקי בלי חלוקת זכוכיות ובלי מדפים */
+            .window-panes, .desktop-decor {
+                display: none !important;
+            }
+
+            .studio-window-frame {
+                top: 68px;
+                left: 0;
+                right: 0;
+                bottom: 18%;
+                border-left: none;
+                border-right: none;
+                border-top: 4px solid #000;
+            }
+
+            .top-hud {
+                padding: 12px 14px;
+            }
+
+            .brand h1 {
+                font-size: 0.85rem !important;
+            }
+
+            /* תצוגה ממוקדת במובייל: רק בן גוריון, כיסא, שולחן ומקלט */
+            .mic-stand {
+                display: none;
+            }
+
+            .desk-equipment {
+                gap: 0;
+                top: -46px;
+            }
+
+            .radio-receiver {
+                width: 125px;
+                height: 44px;
+            }
+
+            .studio-desk {
+                height: 110px;
+            }
+
+            .studio-player-bar {
+                bottom: 10px;
+                padding: 8px 12px;
+                width: 94%;
+            }
+        }
+    </style>
 </head>
-<body>
-  <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="#top" aria-label="BGU Radio - לראש העמוד">
-        <img class="brand-logo" src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/render/image/public/base44-prod/public/68eebad6d828821440f9a7e3/914c365ba_PNG.png?width=120&height=120&resize=contain" alt="" width="40" height="40" onerror="this.style.display='none'">
-        <span class="brand-text">BGU <b>Radio</b></span>
-      </a>
-      <nav class="nav" aria-label="ניווט ראשי">
-        <a href="#listen">האזנה</a>
-        <a href="#about">אודות</a>
-        <a href="#how">איך מאזינים</a>
-      </nav>
-    </div>
-  </header>
+<body class="time-sunset">
 
-  <main id="top">
-    <section class="hero" id="listen">
-      <div class="glow glow-a"></div>
-      <div class="glow glow-b"></div>
-      <div class="wrap hero-inner">
-        <div class="hero-copy">
-          <span class="live-pill" id="livePill"><i></i> שידור חי</span>
-          <h1>משדרים מהנגב <span class="grad">ליקום</span></h1>
-          <p class="lead">תחנת הרדיו הרשמית של אוניברסיטת בן-גוריון בנגב. מוזיקה, תוכניות, העשרה ותרבות קמפוס — ישירות אליכם.</p>
+<div id="app">
+    <!-- ================= חדר השידור ================= -->
+    <section id="studio-view">
+        
+        <!-- HUD עליון (מצב אולפן) -->
+        <header class="top-hud">
+            <div class="brand">
+                <div id="onAirSign" class="on-air-sign pixel-font">ON AIR</div>
+                <h1 class="pixel-font" style="font-size: 1.1rem;">BGU RADIO</h1>
+            </div>
+            
+            <div class="hud-controls">
+                <button id="cycleTimeBtn" class="pixel-btn small" title="החלף שעה ביום">🕒 אווירה</button>
+                <button id="openLibraryBtn" class="pixel-btn">📚 ספרייה</button>
+            </div>
+        </header>
+
+        <!-- פאנל מיני עליון (מוצג רק כשעוברים לספרייה) -->
+        <div id="mini-top-bar">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <button id="miniPlayBtn" class="pixel-btn primary small">▶</button>
+                <span class="pixel-font" style="font-size: 0.7rem; color: var(--accent);">LIVE</span>
+            </div>
+            
+            <div class="marquee-wrapper" style="flex: 1;">
+                <div id="miniMarquee" class="marquee-text">משדר כעת: דוד בן-גוריון — שירים מהנגב ומהערבה | BGU RADIO 24/7</div>
+            </div>
+
+            <button id="backToStudioBtn" class="pixel-btn small">🎙️ חזרה לאולפן</button>
         </div>
 
-        <div class="player" id="player" role="region" aria-label="נגן שידור חי">
-          <div class="player-top">
-            <div class="eq" id="eq" aria-hidden="true">
-              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-            </div>
-            <div class="player-meta">
-              <div class="player-title">BGU Radio</div>
-              <div class="player-status" id="status" aria-live="polite">לחצו על הכפתור כדי להתחיל להאזין</div>
-            </div>
-          </div>
-
-          <div class="controls">
-            <button class="play" id="playBtn" type="button" aria-label="נגן">
-              <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-              <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
-              <svg class="ico-load" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="40 20"/></svg>
-            </button>
-
-            <div class="volume">
-              <button class="mute" id="muteBtn" type="button" aria-label="השתק">
-                <svg class="ico-vol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 4V6L7 10H3zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
-                <svg class="ico-muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 4V6L7 10H3zm13.6 2 2.4-2.4-1.4-1.4-2.4 2.4-2.4-2.4-1.4 1.4 2.4 2.4-2.4 2.4 1.4 1.4 2.4-2.4 2.4 2.4 1.4-1.4z"/></svg>
-              </button>
-              <input id="volume" type="range" min="0" max="100" value="80" aria-label="עוצמת קול">
-            </div>
-          </div>
-
-          <audio id="audio" preload="none" playsinline></audio>
+        <!-- דקורציית מחשב בלבד -->
+        <div class="desktop-decor shelf-left">
+            <div class="shelf-board"><div class="cactus-pot"></div></div>
+            <div class="shelf-board"></div>
         </div>
-      </div>
-    </section>
 
-    <section class="section" id="about">
-      <div class="wrap">
-        <h2>אודות התחנה</h2>
-        <div class="cards">
-          <article class="card">
-            <div class="card-ico">🎵</div>
-            <h3>מוזיקה</h3>
-            <p>מגוון ז'אנרים וסגנונות, מהלהיטים ועד גילויים חדשים — הסאונדטראק של חיי הקמפוס.</p>
-          </article>
-          <article class="card">
-            <div class="card-ico">🎙️</div>
-            <h3>תוכניות</h3>
-            <p>תוכניות בהגשת סטודנטיות וסטודנטים: שיחות, ראיונות, תרבות ובידור.</p>
-          </article>
-          <article class="card">
-            <div class="card-ico">🎓</div>
-            <h3>קהילה וקמפוס</h3>
-            <p>הרדיו של הקהילה — מה שקורה באוניברסיטה ובנגב, מהקהילה ובשבילה.</p>
-          </article>
+        <!-- החלון אל הרי הערבה (Visualizer) -->
+        <div class="studio-window-frame">
+            <div class="window-panes">
+                <div class="window-pane"></div>
+                <div class="window-pane"></div>
+                <div class="window-pane"></div>
+            </div>
+            <canvas id="aravaCanvas"></canvas>
         </div>
-      </div>
+
+        <!-- במת השידור: דמות, כיסא, שולחן ומקלט -->
+        <div class="broadcast-stage">
+            <div id="hostCharacter" class="host-container">
+                <div class="studio-chair"></div>
+                <!-- דמות פיקסלית של דוד בן גוריון -->
+                <svg width="110" height="125" viewBox="0 0 22 25" xmlns="http://www.w3.org/2000/svg">
+                    <!-- רעמת שיער לבנה בצדדים -->
+                    <rect x="3" y="4" width="4" height="5" fill="#f1faee"/>
+                    <rect x="15" y="4" width="4" height="5" fill="#f1faee"/>
+                    <rect x="2" y="6" width="3" height="3" fill="#e5e5e5"/>
+                    <rect x="17" y="6" width="3" height="3" fill="#e5e5e5"/>
+                    
+                    <!-- קרחת / ראש -->
+                    <rect x="7" y="2" width="8" height="9" fill="#ffcdb2"/>
+                    <rect x="6" y="4" width="10" height="6" fill="#ffcdb2"/>
+                    
+                    <!-- גבות לבנות עבות -->
+                    <rect x="7" y="5" width="3" height="1" fill="#ffffff"/>
+                    <rect x="12" y="5" width="3" height="1" fill="#ffffff"/>
+                    
+                    <!-- עיניים -->
+                    <rect x="8" y="6" width="1" height="1" fill="#1d1e2c"/>
+                    <rect x="13" y="6" width="1" height="1" fill="#1d1e2c"/>
+                    
+                    <!-- אף ופה -->
+                    <rect x="10" y="7" width="2" height="2" fill="#e5989b"/>
+                    <rect x="9" y="9" width="4" height="1" fill="#b5838d"/>
+
+                    <!-- אוזניות שדרן -->
+                    <rect x="5" y="2" width="12" height="1" fill="#333533"/>
+                    <rect x="5" y="5" width="2" height="4" fill="#e63946"/>
+                    <rect x="15" y="5" width="2" height="4" fill="#e63946"/>
+
+                    <!-- חולצת חאקי -->
+                    <rect x="5" y="11" width="12" height="11" fill="#a39171"/>
+                    <!-- צווארון פתוח -->
+                    <polygon points="9,11 13,11 11,14" fill="#ffcdb2"/>
+                    <!-- כיסים בחולצה -->
+                    <rect x="6" y="14" width="3" height="3" fill="#8c7a5b"/>
+                    <rect x="13" y="14" width="3" height="3" fill="#8c7a5b"/>
+                    
+                    <!-- ידיים -->
+                    <rect x="3" y="12" width="2" height="8" fill="#a39171"/>
+                    <rect x="17" y="12" width="2" height="8" fill="#a39171"/>
+                    <rect x="3" y="20" width="2" height="2" fill="#ffcdb2"/>
+                    <rect x="17" y="20" width="2" height="2" fill="#ffcdb2"/>
+                </svg>
+            </div>
+
+            <div class="studio-desk">
+                <div class="desk-equipment">
+                    <!-- מקלט רדיו -->
+                    <div class="radio-receiver">
+                        <div class="receiver-dial">
+                            <div id="receiverNeedle" class="receiver-needle"></div>
+                        </div>
+                        <div class="receiver-knobs">
+                            <div class="knob"></div>
+                            <div class="knob"></div>
+                        </div>
+                    </div>
+
+                    <!-- מיקרופון (מוסתר במובייל) -->
+                    <div class="mic-stand">
+                        <div class="mic-head"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- נגן תחתון באולפן -->
+            <div class="studio-player-bar">
+                <button id="mainPlayBtn" class="pixel-btn primary">▶ האזנה</button>
+                <div class="now-playing-info">
+                    <div class="host-tag">🎙️ באולפן: דוד בן-גוריון</div>
+                    <div class="marquee-wrapper">
+                        <div id="mainMarquee" class="marquee-text">שידור חי מהקמפוס בבאר שבע — לחצו PLAY להפעלת הרי הערבה</div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </section>
 
-    <section class="section alt" id="how">
-      <div class="wrap">
-        <h2>איך מאזינים?</h2>
-        <ol class="steps">
-          <li><b>לוחצים על כפתור ההפעלה</b> בנגן שבראש העמוד.</li>
-          <li><b>מכוונים את העוצמה</b> לפי הנוחות שלכם.</li>
-          <li><b>נהנים!</b> השידור ממשיך גם כשהמסך נעול (בהתאם למכשיר ולדפדפן).</li>
-        </ol>
-        <p class="note">אם השידור נעצר או לא מתחיל, נסו ללחוץ שוב על כפתור ההפעלה — הנגן יתחבר מחדש לשידור.</p>
-      </div>
+    <!-- ================= מערכת חיפוש פרקי עבר (ספרייה) ================= -->
+    <section id="library-view">
+        <div class="library-container">
+            <div class="library-header">
+                <h2>📚 ספריית פרקי עבר וארכיון שידורים</h2>
+                <div class="search-controls">
+                    <input type="text" id="searchInput" class="pixel-input" placeholder="חיפוש לפי שם תוכנית, שדרן או נושא...">
+                    <select id="categoryFilter" class="pixel-input" style="max-width: 180px;">
+                        <option value="all">כל התוכניות</option>
+                        <option value="music">מוזיקה</option>
+                        <option value="talk">אקטואליה וקמפוס</option>
+                        <option value="culture">תרבות ורוח</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="episodesGrid" class="episodes-grid">
+                <!-- הפרקים יוזרקו לכאן דינמית -->
+            </div>
+        </div>
     </section>
-  </main>
+</div>
 
-  <footer class="site-footer">
-    <div class="wrap">
-      <span>© <span id="year"></span> BGU Radio — תחנת הרדיו של אוניברסיטת בן-גוריון</span>
-    </div>
-  </footer>
+<!-- מקור השידור החי -->
+<audio id="radioAudio" crossorigin="anonymous" preload="none">
+    <source src="https://bguradio.co/listen/bguradio/radio.mp3" type="audio/mpeg">
+</audio>
 
-  <script src="script.js"></script>
-</body>
-</html>
+<script>
+    // ================= 1. ניהול אווירה לפי שעה ביום =================
+    const timeThemes = ['time-morning', 'time-day', 'time-sunset', 'time-night'];
+    let currentThemeIndex = 2;
+
+    function applyTimeOfDayTheme() {
+        const hour = new Date().getHours();
+        if (hour >= 6 && hour < 11) currentThemeIndex = 0;       // בוקר
+        else if (hour >= 11 && hour < 16) currentThemeIndex = 1; // צהריים
+        else if (hour >= 16 && hour < 19) currentThemeIndex = 2; // שקיעה
+        else currentThemeIndex = 3;                              // לילה
+
+        document.body.className = document.body.classList.contains('library-mode') 
+            ? `library-mode ${timeThemes[currentThemeIndex]}` : timeThemes[currentThemeIndex]; }  document.getElementById('cycleTimeBtn').addEventListener('click', () => { currentThemeIndex = (currentThemeIndex + 1) \% timeThemes.length; const isLib = document.body.classList.contains('library-mode'); document.body.className = isLib ? `library-mode ${timeThemes[currentThemeIndex]}` 
+            : timeThemes[currentThemeIndex];
+    });
+
+    applyTimeOfDayTheme();
+
+    // ================= 2. מעבר בין אולפן לספרייה =================
+    const openLibraryBtn = document.getElementById('openLibraryBtn');
+    const backToStudioBtn = document.getElementById('backToStudioBtn');
+
+    openLibraryBtn.addEventListener('click', () => {
+        document.body.classList.add('library-mode');
+    });
+
+    backToStudioBtn.addEventListener('click', () => {
+        document.body.classList.remove('library-mode');
+        resizeCanvas();
+    });
+
+    // ================= 3. ניהול שמע ו-Audio Visualizer =================
+    const audio = document.getElementById('radioAudio');
+    const mainPlayBtn = document.getElementById('mainPlayBtn');
+    const miniPlayBtn = document.getElementById('miniPlayBtn');
+    const onAirSign = document.getElementById('onAirSign');
+    const hostCharacter = document.getElementById('hostCharacter');
+    const mainMarquee = document.getElementById('mainMarquee');
+    const miniMarquee = document.getElementById('miniMarquee');
+    const receiverNeedle = document.getElementById('receiverNeedle');
+
+    let isPlaying = false;
+    let audioCtx = null;
+    let analyser = null;
+    let dataArray = null;
+    let useSimulatedAudio = false;
+
+    function initAudioAnalyser() {
+        if (audioCtx) return;
+        try {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContext();
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 64;
+            const source = audioCtx.createMediaElementSource(audio);
+            source.connect(analyser);
+            analyser.connect(audioCtx.destination);
+            dataArray = new Uint8Array(analyser.frequencyBinCount);
+        } catch (e) {
+            console.warn("CORS / AudioContext fallback activated", e);
+            useSimulatedAudio = true;
+        }
+    }
+
+    function togglePlay() {
+        if (isPlaying) {
+            audio.pause();
+            audio.load();
+            isPlaying = false;
+            mainPlayBtn.textContent = '▶ האזנה';
+            miniPlayBtn.textContent = '▶';
+            onAirSign.classList.remove('active');
+            hostCharacter.classList.remove('speaking');
+            mainMarquee.textContent = 'השידור מושהה — לחצו PLAY להמשך האזנה';
+        } else {
+            initAudioAnalyser();
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            mainMarquee.textContent = 'מתחבר לשידור החי...';
+            audio.play().then(() => {
+                isPlaying = true;
+                mainPlayBtn.textContent = '⏸ השהה';
+                miniPlayBtn.textContent = '⏸';
+                onAirSign.classList.add('active');
+                hostCharacter.classList.add('speaking');
+                const liveText = 'משדר כעת: דוד בן-גוריון — שידור חי מאולפן BGU RADIO | הרי הערבה רוקדים';
+                mainMarquee.textContent = liveText;
+                miniMarquee.textContent = liveText;
+                receiverNeedle.style.left = '68%';
+            }).catch(err => {
+                console.error(err);
+                mainMarquee.textContent = 'שגיאה בחיבור לסטרים. נסו שוב.';
+            });
+        }
+    }
+
+    mainPlayBtn.addEventListener('click', togglePlay);
+    miniPlayBtn.addEventListener('click', togglePlay);
+
+    // ================= 4. ציור הרי הערבה הפיקסליים בתנועה =================
+    const canvas = document.getElementById('aravaCanvas');
+    const ctx = canvas.getContext('2d');
+    const PIXEL_SIZE = 6; // גודל כל "פיקסל" בהרים
+
+    function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        canvas.width = Math.floor(rect.width / PIXEL_SIZE);
+        canvas.height = Math.floor(rect.height / PIXEL_SIZE);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function getCSSVar(name) {
+        return getComputedStyle(document.body).getPropertyValue(name).trim();
+    }
+
+    // פרופיל בסיסי של רכס הרי הערבה (שולחנות מדבריים ופסגות)
+    function baseMountainShape(xRatio, seed) {
+        const ridge1 = Math.sin(xRatio * 6 + seed) * 0.25;
+        const ridge2 = Math.cos(xRatio * 14 - seed) * 0.12;
+        // השטחה קלה לפסגות שולחן מדבריות אופייניות לערבה
+        const plateau = Math.max(-0.2, Math.min(0.22, ridge1 + ridge2));
+        return 0.45 + plateau;
+    }
+
+    let tick = 0;
+
+    function drawAravaScene() {
+        requestAnimationFrame(drawAravaScene);
+        tick += 0.05;
+
+        const w = canvas.width;
+        const h = canvas.height;
+        if (w === 0 || h === 0) return;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // קבלת נתוני תדר
+        let freqValues = new Array(32).fill(0);
+        if (isPlaying) {
+            if (!useSimulatedAudio && analyser) {
+                analyser.getByteFrequencyData(dataArray);
+                // בדיקה אם הדפדפן מאפס נתונים בגלל CORS
+                const sum = dataArray.reduce((a, b) => a + b, 0);
+                if (sum === 0) {
+                    useSimulatedAudio = true;
+                } else {
+                    freqValues = Array.from(dataArray);
+                }
+            }
+            if (useSimulatedAudio) {
+                for (let i = 0; i < 32; i++) {
+                    freqValues[i] = (Math.sin(tick * 2 + i * 0.5) * 0.5 + 0.5) * 140 + (Math.cos(tick * 3.7 - i) * 40);
+                }
+            }
+        }
+
+        // 1. שמש / ירח פיקסלי
+        const sunColor = getCSSVar('--sun-color');
+        ctx.fillStyle = sunColor;
+        const sunX = Math.floor(w * 0.72);
+        const sunY = Math.floor(h * 0.22);
+        const sunR = Math.max(4, Math.floor(Math.min(w, h) * 0.09));
+        for (let dy = -sunR; dy <= sunR; dy++) {
+            for (let dx = -sunR; dx <= sunR; dx++) {
+                if (dx * dx + dy * dy <= sunR * sunR) {
+                    ctx.fillRect(sunX + dx, sunY + dy, 1, 1);
+                }
+            }
+        }
+
+        // כוכבים בלילה
+        if (document.body.classList.contains('time-night')) {
+            ctx.fillStyle = '#ffffff';
+            for (let s = 0; s < 18; s++) {
+                const sx = (s * 37) % w;
+                const sy = (s * 19) % Math.floor(h * 0.45);
+                if ((Math.floor(tick) + s) % 5 !== 0) {
+                    ctx.fillRect(sx, sy, 1, 1);
+                }
+            }
+        }
+
+        // 2. שלוש שכבות של הרי הערבה שזזות לפי התדרים
+        const layers = [
+            { colorVar: '--mountain-far', baseHeight: 0.58, seed: 1.2, freqOffset: 16, reactivity: 0.25 },
+            { colorVar: '--mountain-mid', baseHeight: 0.44, seed: 3.5, freqOffset: 8,  reactivity: 0.35 },
+            { colorVar: '--mountain-near', baseHeight: 0.30, seed: 5.8, freqOffset: 2, reactivity: 0.45 }
+        ];
+
+        layers.forEach(layer => {
+            ctx.fillStyle = getCSSVar(layer.colorVar);
+            for (let x = 0; x < w; x++) {
+                const xRatio = x / w;
+                const freqIndex = Math.min(31, Math.floor(xRatio * 20) + layer.freqOffset);
+                const audioBoost = (freqValues[freqIndex] / 255) * layer.reactivity;
+                
+                const mountainHeightRatio = (baseMountainShape(xRatio, layer.seed) * layer.baseHeight) + audioBoost;
+                const colHeight = Math.floor(h * mountainHeightRatio);
+                
+                ctx.fillRect(x, h - colHeight, 1, colHeight);
+            }
+        });
+    }
+
+    drawAravaScene();
+
+    // ================= 5. מערכת ספריית פרקי עבר =================
+    const archiveEpisodes = [
+        { title: "הפרחת השממה המוזיקלית", host: "דוד בן-גוריון", category: "music", date: "04.12.2026", duration: "58:20" },
+        { title: "לילה לבן בבאר שבע", host: "מאיה בכרך", category: "music", date: "01.12.2026", duration: "1:12:05" },
+        { title: "פסיכולוגיה של סטודנטים בתקופת מבחנים", host: "נועה לוי", category: "talk", date: "28.11.2026", duration: "45:10" },
+        { title: "רוק ישראלי משנות ה-70 ועד היום", host: "עומר כהן", category: "culture", date: "24.11.2026", duration: "1:04:00" },
+        { title: "ספיישל פסטיגל ונוסטלגיה", host: "שירז", category: "music", date: "19.11.2026", duration: "52:40" },
+        { title: "מה קורה בקמפוס? סיכום שבועי", host: "מערכת BGU", category: "talk", date: "15.11.2026", duration: "39:15" }
+    ];
+
+    const episodesGrid = document.getElementById('episodesGrid');
+    const searchInput = document.getElementById('searchInput');
+    const categoryFilter = document.getElementById('categoryFilter');
+
+    function renderEpisodes() {
+        const query = searchInput.value.toLowerCase();
+        const cat = categoryFilter.value;
+
+        const filtered = archiveEpisodes.filter(ep => {
+            const matchesText = ep.title.toLowerCase().includes(query) || ep.host.toLowerCase().includes(query);
+            const matchesCat = cat === 'all' || ep.category === cat;
+            return matchesText && matchesCat;
+        });
+
+        episodesGrid.innerHTML = filtered.map(ep => `
+            <div class="episode-card">
+                <div>
+                    <div class="ep-
