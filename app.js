@@ -342,9 +342,9 @@
   }
 
   /* ======================= החלון: שמיים והרי הערבה ======================= */
-  function peak(x, k, seed) { return Math.pow(1 - Math.abs(Math.sin(x * k + seed)), 1.7); }   // פסגות חדות
-  function ridge(xr, seed) {
-    return 0.16 + 0.55 * peak(xr, 5.0, seed) + 0.3 * peak(xr, 11.0, seed * 1.7) + 0.12 * peak(xr, 27.0, seed * 2.3);
+  function peak(x, k, seed) { return Math.pow(1 - Math.abs(Math.sin(x * k + seed)), 1.5); }   // פסגות חדות
+  function ridge(xr, seed) {   // רכס מאוזן: הרים בגבהים דומים עם שינויים מתונים, בלי פסגות קיצוניות
+    return 0.26 + 0.4 * peak(xr, 4.0, seed) + 0.2 * peak(xr, 9.0, seed * 1.7) + 0.08 * peak(xr, 21.0, seed * 2.3);
   }
   var LAYERS = [
     { scale: 1.0, seed: 1.2, react: 0.9, map: 'rev' },
@@ -401,7 +401,7 @@
         else if (L.map === 'rev') idx = Math.min(N - 1, Math.floor((1 - br) * (N - 1)));
         else idx = Math.min(N - 1, Math.floor(br * (N - 1)));
         var amp = spec[idx];
-        var hh = h * L.scale * ridge(xr, L.seed) * (0.74 + amp * 0.42);
+        var hh = Math.min(h * 0.8, h * L.scale * ridge(xr, L.seed) * (0.8 + amp * 0.34));
         hh = Math.floor(hh / 3) * 3;                    // צעדים של 3 פיקסלים, כמו קוביות
         var top = y + h - hh;
         R(x + xx, top, 1, hh, col);
