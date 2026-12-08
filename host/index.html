@@ -19,17 +19,17 @@
 
   <div class="host-layout">
     <div class="preview-box">
-      <canvas id="hostCanvas" width="24" height="30" aria-label="תצוגה מקדימה של הדמות"></canvas>
+      <canvas id="hostCanvas" width="24" height="30" role="img" aria-label="תצוגה מקדימה של הדמות"></canvas>
       <p id="previewName" style="margin-top:10px;font-weight:800"></p>
     </div>
 
     <div id="controls">
       <div class="opt-group"><h3>שם (כמו שמופיע בסטרים)</h3>
-        <input id="name" class="name-input" type="text" maxlength="40" placeholder="השם שלך כשדרן/ית">
+        <input id="name" name="name" class="name-input" type="text" maxlength="40" autocomplete="off" aria-label="שם השדרן/ית" placeholder="השם שלך כשדרן/ית…">
         <p class="hint">כשמישהו משדר בשידור חי, האתר מחפש את שם השדרן/ית שמגיע מהסטרים, ואם הוא נמצא ברשימה הדמות שלו יושבת באולפן. עד אז יושב שם בן־גוריון.</p>
       </div>
       <div class="opt-group"><h3>תוכנית/ות (לא חובה)</h3>
-        <input id="shows" class="name-input" type="text" maxlength="120" placeholder="למשל: שלייקעס, ליניארית To go (מפרידים בפסיק)">
+        <input id="shows" name="shows" class="name-input" type="text" maxlength="120" autocomplete="off" aria-label="תוכניות" placeholder="למשל: שלייקעס, ליניארית To go (מפרידים בפסיק)">
         <p class="hint">הקישור בין תוכנית לשדרן/ית: כשהתוכנית משודרת, או כשפרק שלה מתנגן מהארכיון, הדמות הזאת יושבת באולפן ומופיעה על כרטיס הפרק.
         אם לתוכנית יש כמה שדרנים, הראשון ברשימה בקובץ הוא זה שיושב.</p>
       </div>

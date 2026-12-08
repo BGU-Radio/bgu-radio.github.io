@@ -123,6 +123,7 @@
     $('play').textContent = icon;
     var label = playing ? 'השהיה' : 'הפעלה';
     $('play').setAttribute('aria-label', label);
+    $('play').setAttribute('aria-pressed', playing ? 'true' : 'false');
     var backVisible = mode === 'episode';
     $('liveBack').classList.toggle('on', mode === 'live' && playing);
   }
@@ -825,7 +826,7 @@
     }
     var hh = resolveHost([row.host, row.series]);
     if (hh) {
-      var bd = document.createElement('canvas'); bd.className = 'badge'; bd.width = 24; bd.height = 30; bd.title = hh.name;
+      var bd = document.createElement('canvas'); bd.className = 'badge'; bd.width = 24; bd.height = 30; bd.title = hh.name; bd.setAttribute('role', 'img'); bd.setAttribute('aria-label', 'שדרן/ית: ' + hh.name);
       var bc = bd.getContext('2d');
       bc.fillStyle = '#2a2e34'; bc.fillRect(0, 0, 24, 30);
       Av.draw(bc, hh.cfg, 4, 3, 1, false, 0);
@@ -836,9 +837,9 @@
     var m = document.createElement('div'); m.className = 'm';
     m.textContent = [row.series, row.host, fmtDate(row.date)].filter(Boolean).join(' · ');
     var rowEl = document.createElement('div'); rowEl.className = 'row';
-    var p = document.createElement('button'); p.type = 'button'; p.className = 'btn small primary'; p.textContent = '▶ נגן';
+    var p = document.createElement('button'); p.type = 'button'; p.className = 'btn small primary'; p.textContent = '▶ נגן'; p.setAttribute('aria-label', 'נגן את הפרק: ' + (row.title || row.series || ''));
     p.addEventListener('click', function () { playEpisode(row); });
-    var a = document.createElement('a'); a.className = 'btn small'; a.textContent = '↗ מקור'; a.href = row.source; a.target = '_blank'; a.rel = 'noopener';
+    var a = document.createElement('a'); a.className = 'btn small'; a.textContent = '↗ מקור'; a.setAttribute('aria-label', 'מקור הפרק (נפתח בלשונית חדשה)'); a.href = row.source; a.target = '_blank'; a.rel = 'noopener';
     rowEl.appendChild(p); rowEl.appendChild(a);
     body.appendChild(t); body.appendChild(m); body.appendChild(rowEl); d.appendChild(body);
     return d;
@@ -854,14 +855,14 @@
     $('library').hidden = false;
     window.scrollTo(0, 0);
     loadLibrary();
-    $('libBtn').textContent = 'אולפן';
+    $('libBtn').textContent = 'אולפן'; $('libBtn').setAttribute('aria-expanded', 'true');
     if (push) history.pushState({ lib: 1 }, '', '#archive');
   }
   function closeLib(push) {
     document.body.classList.remove('lib');
     $('library').hidden = true;
     $('toTop').hidden = true;
-    $('libBtn').textContent = 'ארכיון';
+    $('libBtn').textContent = 'ארכיון'; $('libBtn').setAttribute('aria-expanded', 'false');
     window.scrollTo(0, 0);
     if (push && location.hash === '#archive') history.pushState({}, '', location.pathname + location.search);
   }

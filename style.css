@@ -38,6 +38,8 @@ button, input, select { font: inherit; color: inherit; }
 .btn.on { background: #0b3d1c; color: var(--lcd); border-color: #000 #2fcf63 #2fcf63 #000; text-shadow: 0 0 5px rgba(77,255,124,.5); }
 .btn.primary:hover { background: #ffa04a; }
 .btn.small { padding: 6px 9px; font-size: .8rem; }
+button, input, select, a { touch-action: manipulation; }
+:root { color-scheme: dark; }
 .btn:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
   outline: 2px dotted var(--lcd); outline-offset: 2px;
 }
@@ -71,7 +73,7 @@ button, input, select { font: inherit; color: inherit; }
 .onair {
   font-size: .58rem; padding: 6px 8px;
   background: #2a0808; color: #7a2a2a; border: 2px solid; border-color: #000 #555 #555 #000;
-  transition: all .2s;
+  transition: background-color .2s, color .2s, box-shadow .2s;
 }
 .onair.on { background: #e63946; color: #fff; box-shadow: 0 0 14px #e63946; animation: blink 2s infinite; }
 @keyframes blink { 50% { opacity: .82; } }
