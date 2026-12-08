@@ -13,26 +13,7 @@
 </head>
 <body class="app">
 
-<!-- ============ פס עליון: שם התחנה, נגן, מה מתנגן. קבוע באולפן ובארכיון ============ -->
-<header class="top" id="player" aria-label="נגן">
-  <div class="brand">
-    <h1>רדיו בן־גוריון</h1>
-    <p class="brand-sub"><span class="px">BGU RADIO</span> · באר שבע</p>
-  </div>
-  <div class="now">
-    <button id="play" class="btn primary play" type="button" aria-label="הפעלה">▶</button>
-    <div class="now-txt">
-      <p class="live-line"><span class="live-dot" aria-hidden="true"></span><span id="liveState">שידור חי</span><span id="listeners"></span></p>
-      <p class="np" role="status" aria-live="off"><span id="np">לחצו להאזנה</span></p>
-      <p id="hostTag" class="host-tag"></p>
-    </div>
-  </div>
-  <div class="top-act">
-    <button id="liveBack" class="btn small" type="button">לשידור חי</button>
-    <label class="vol"><span class="sr">עוצמה</span><input id="vol" name="volume" type="range" min="0" max="100" value="80"></label>
-    <button id="libBtn" class="btn" type="button" aria-controls="library" aria-expanded="false">ארכיון</button>
-  </div>
-</header>
+<h1 class="sr">רדיו בן־גוריון · BGU Radio</h1>
 
 <!-- ============ האולפן ============ -->
 <div id="stage">
@@ -42,7 +23,7 @@
 <!-- ============ תוכניות קודמות ============ -->
 <main id="library" hidden>
   <div class="wrap">
-    <h2 class="px">ארכיון התוכניות</h2>
+    <h2>ארכיון התוכניות</h2>
     <div class="filters">
       <label class="field grow"><span class="sr">חיפוש</span>
         <input id="q" name="q" type="search" enterkeyhint="search" spellcheck="false" placeholder="חיפוש לפי שם תוכנית, פרק או שדרן/ית…" autocomplete="off"></label>
@@ -56,6 +37,30 @@
     <button id="more" class="btn" type="button" hidden>עוד פרקים</button>
   </div>
 </main>
+
+<!-- ============ נגן תחתון: קבוע באולפן ובארכיון ============ -->
+<footer class="player" id="player" aria-label="נגן">
+  <div class="now">
+    <button id="play" class="btn primary play" type="button" aria-label="הפעלה">▶</button>
+    <div class="now-txt">
+      <p class="live-line"><span class="live-dot" aria-hidden="true"></span><span id="liveState">שידור חי</span><span id="listeners"></span></p>
+      <p class="np" role="status" aria-live="off"><span id="np">לחצו להאזנה</span></p>
+      <p id="hostTag" class="host-tag"></p>
+    </div>
+  </div>
+  <div class="act">
+    <button id="liveBack" class="btn" type="button" hidden>לשידור חי</button>
+    <button id="schedBtn" class="btn" type="button" aria-controls="sched" aria-expanded="false">לו״ז</button>
+    <button id="libBtn" class="btn" type="button" aria-controls="library" aria-expanded="false">ארכיון</button>
+    <label class="vol"><span class="sr">עוצמה</span><input id="vol" name="volume" type="range" min="0" max="100" value="80"></label>
+  </div>
+</footer>
+
+<!-- ============ לו"ז שידורים ============ -->
+<section id="sched" class="sched" role="dialog" aria-label="לוח שידורים" hidden>
+  <div class="sched-head"><h2>לוח שידורים</h2><button id="schedClose" class="btn" type="button" aria-label="סגירה">✕</button></div>
+  <ol id="schedList" class="sched-list"><li class="sched-empty">טוען את הלו״ז…</li></ol>
+</section>
 
 <button id="toTop" class="btn primary" type="button" aria-label="חזרה לראש הדף" hidden>▲ למעלה</button>
 

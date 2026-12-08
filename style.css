@@ -44,39 +44,54 @@ button, input, select, a { touch-action: manipulation; }
   outline: 2px dotted var(--lcd); outline-offset: 2px;
 }
 
-/* ---------- פס עליון: שם התחנה + נגן. קבוע באולפן ובארכיון ---------- */
+/* ---------- נגן תחתון: קבוע באולפן ובארכיון ---------- */
 body.app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
 body.app.lib { display: block; height: auto; overflow: visible; }
-.top {
-  position: sticky; top: 0; z-index: 60; flex: none;
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 20px;
-  padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
-  background: linear-gradient(#41454d, #24272c); border-bottom: 2px solid #000; box-shadow: 0 1px 0 #5a5f68 inset;
+.player {
+  position: sticky; bottom: 0; z-index: 60; flex: none;
+  display: flex; align-items: center; gap: 14px;
+  padding: 10px max(14px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  background: linear-gradient(#41454d, #24272c); border-top: 2px solid #8a9099; box-shadow: 0 -2px 0 #000;
 }
-.brand { min-width: 0; }
-.brand h1 { font-size: 1.35rem; font-weight: 800; line-height: 1.1; letter-spacing: -.01em; color: #fff; white-space: nowrap; }
-.brand-sub { margin-top: 4px; font-size: .78rem; color: var(--muted); white-space: nowrap; }
-.brand-sub .px { font-size: .55rem; color: var(--accent); }
 .now {
-  display: flex; align-items: center; gap: 12px; min-width: 0;
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px;
   background: #15171a; border: 2px solid; border-color: #000 #5a5f68 #5a5f68 #000; padding: 6px 12px 6px 6px;
 }
-.btn.play { width: 56px; height: 56px; flex: none; font-size: 1.35rem; padding: 0; }
+.btn.play { width: 52px; height: 52px; flex: none; font-size: 1.3rem; padding: 0; }
 .btn.play:active { padding: 2px 0 0 2px; }
 .now-txt { min-width: 0; flex: 1; display: grid; gap: 2px; }
 .now-txt p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .live-line { display: flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 600; color: var(--muted); }
 .live-dot { width: 9px; height: 9px; flex: none; background: #5a5f68; }
-.top.is-live .live-dot { background: #e63946; box-shadow: 0 0 8px #e63946; animation: blink 2s infinite; }
-.top.is-live #liveState { color: #fff; }
-.np { font-size: 1.02rem; font-weight: 700; color: #fff; }
+.player.is-live .live-dot { background: #e63946; box-shadow: 0 0 8px #e63946; animation: blink 2s infinite; }
+.player.is-live #liveState { color: #fff; }
+.np { font-size: 1rem; font-weight: 600; color: #fff; }
 .np bdi { unicode-bidi: isolate; color: var(--lcd); }
 .host-tag { font-size: .8rem; color: var(--gold); font-weight: 600; }
 .host-tag:empty { display: none; }
 @keyframes blink { 50% { opacity: .55; } }
-.top-act { display: flex; align-items: center; gap: 10px; }
+/* כל כפתורי הנגן באותו גודל */
+.act { display: flex; align-items: center; gap: 8px; flex: none; }
+.act .btn { height: 44px; min-width: 76px; padding: 0 14px; font-size: .9rem; }
 .vol input { width: 90px; accent-color: var(--accent); }
-#libBtn { min-height: 40px; }
+
+/* ---------- לו"ז ---------- */
+.sched {
+  position: fixed; z-index: 70; inset-inline-end: max(14px, env(safe-area-inset-left)); bottom: calc(var(--player-h, 90px) + 10px);
+  width: min(360px, calc(100vw - 28px)); max-height: min(70vh, 520px); display: flex; flex-direction: column;
+  background: var(--panel); border: 2px solid; border-color: #8a9099 #000 #000 #8a9099; box-shadow: 4px 4px 0 #000;
+}
+.sched-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 12px; border-bottom: 2px solid #000; }
+.sched-head h2 { font-size: 1.05rem; font-weight: 800; }
+.sched-head .btn { width: 36px; height: 36px; padding: 0; }
+.sched-list { list-style: none; overflow-y: auto; padding: 6px 0; }
+.sched-day { padding: 10px 12px 4px; font-size: .78rem; font-weight: 600; color: var(--muted); }
+.sched-item { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; align-items: baseline; padding: 7px 12px; }
+.sched-item time { font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; direction: ltr; }
+.sched-item span { font-weight: 600; color: #fff; overflow-wrap: anywhere; }
+.sched-item.now { background: #15171a; box-shadow: inset -3px 0 0 var(--accent); }
+.sched-item.now span::after { content: "  · עכשיו"; color: var(--accent); }
+.sched-empty { padding: 12px; color: var(--muted); }
 
 /* ---------- במה: האולפן ממלא את מה שנשאר מהמסך ---------- */
 #stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--ink); }
@@ -114,7 +129,7 @@ body.lib #stage { display: none; }
 .card .m { color: var(--gold); font-size: .8rem; font-weight: 600; }
 .card .row { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; flex-wrap: wrap; }
 #more { display: flex; margin: 24px auto 0; min-height: 44px; }
-#toTop { position: fixed; bottom: 20px; inset-inline-start: 18px; z-index: 60; }
+#toTop { position: fixed; bottom: calc(var(--player-h, 90px) + 14px); inset-inline-start: 18px; z-index: 60; }
 
 /* ---------- עמוד שדרן/ית ---------- */
 .host-page { background: var(--panel); min-height: 100vh; padding: 20px 16px 60px; }
@@ -137,15 +152,14 @@ body.lib #stage { display: none; }
 /* ---------- טלפון ---------- */
 @media (max-width: 760px) {
   .desktop-only { display: none !important; }
-  .top { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand act" "now now"; gap: 10px 12px; padding-top: 8px; padding-bottom: 8px; }
-  .brand { grid-area: brand; }
-  .now { grid-area: now; }
-  .top-act { grid-area: act; gap: 8px; }
-  .brand h1 { font-size: 1.15rem; }
-  .brand-sub { margin-top: 2px; font-size: .72rem; }
+  .player { flex-wrap: wrap; gap: 8px; padding-top: 8px; }
+  .now { flex-basis: 100%; }
+  .act { flex: 1; }
+  .act .btn { flex: 1; min-width: 0; height: 42px; padding: 0 8px; }
   .vol { display: none; }
   .btn.small { padding: 8px 9px; font-size: .78rem; }
   .np { font-size: .95rem; }
+  .sched { inset-inline: 8px; width: auto; }
   #library { padding: 12px 8px 40px; }
   .wrap { padding: 14px 10px 18px; }
   #library h2 { font-size: 1.3rem; }
@@ -165,5 +179,5 @@ body.lib #stage { display: none; }
   .grid { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .top.is-live .live-dot { animation: none; }
+  .player.is-live .live-dot { animation: none; }
 }

@@ -9,8 +9,10 @@
   /* ======================= נתוני תחנה ======================= */
   var station = {
     liveStreamUrl: 'https://bguradio.co/listen/bguradio/radio.mp3',
-    nowPlayingUrl: 'https://bguradio.co/api/nowplaying/bguradio'
+    nowPlayingUrl: 'https://bguradio.co/api/nowplaying/bguradio',
+    scheduleUrl: 'https://bguradio.co/api/station/bguradio/schedule'
   };
+  var schedule = [], schedFailed = false;   // לו"ז מהשרת: [{ name, start_timestamp, end_timestamp, is_now }]
   var corsOK = false;          // האם לשרת הסטרים יש CORS (אז אפשר לנתח את האודיו באמת)
   var hostsData = { hosts: {}, shows: [] };   // hosts.json: שדרנים + תוכניות שמקשרות ביניהם
   var playlistName = '';
@@ -19,7 +21,57 @@
   fetch('data/station.json').then(function (r) { return r.json(); }).then(function (s) {
     if (s.liveStreamUrl) station.liveStreamUrl = s.liveStreamUrl;
     if (s.nowPlayingUrl) station.nowPlayingUrl = s.nowPlayingUrl;
-  }).catch(function () {}).then(function () { probeCors(); poll(); });
+    if (s.scheduleUrl) station.scheduleUrl = s.scheduleUrl;
+  }).catch(function () {}).then(function () { probeCors(); poll(); loadSchedule(); });
+
+  /* ======================= לו"ז ======================= */
+  var TZ = 'Asia/Jerusalem';
+  var fmtTime = new Intl.DateTimeFormat('he-IL', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false });
+  var fmtDay = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+  var fmtWeekday = new Intl.DateTimeFormat('he-IL', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'numeric' });
+  function hm(ts) { return fmtTime.format(new Date(ts * 1000)); }
+  function dayLabel(ts) {
+    var d = fmtDay.format(new Date(ts * 1000)), now = Date.now();
+    if (d === fmtDay.format(new Date(now))) return 'היום';
+    if (d === fmtDay.format(new Date(now + 864e5))) return 'מחר';
+    return 'יום ' + fmtWeekday.format(new Date(ts * 1000));
+  }
+  function loadSchedule() {
+    if (!station.scheduleUrl) return;
+    fetch(station.scheduleUrl, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (rows) {
+      var nowS = Date.now() / 1000;
+      schedule = (Array.isArray(rows) ? rows : []).filter(function (x) { return x && x.end_timestamp > nowS; })
+        .sort(function (a, b) { return a.start_timestamp - b.start_timestamp; });
+      schedFailed = false; renderSchedule(); refreshText();
+    }).catch(function () { schedFailed = true; renderSchedule(); });
+  }
+  setInterval(loadSchedule, 10 * 60 * 1000);
+  function currentSlot() {
+    var nowS = Date.now() / 1000;
+    for (var i = 0; i < schedule.length; i++) if (schedule[i].start_timestamp <= nowS && schedule[i].end_timestamp > nowS) return i;
+    return -1;
+  }
+  function renderSchedule() {
+    var list = $('schedList'); list.textContent = '';
+    function li(cls, txt) { var e = document.createElement('li'); e.className = cls; if (txt) e.textContent = txt; list.appendChild(e); return e; }
+    if (!schedule.length) { li('sched-empty', schedFailed ? 'לא הצלחנו לטעון את הלו״ז כרגע.' : 'אין שידורים מתוכננים בקרוב.'); return; }
+    var cur = currentSlot(), lastDay = '';
+    schedule.slice(0, 30).forEach(function (x, i) {
+      var day = dayLabel(x.start_timestamp);
+      if (day !== lastDay) { li('sched-day', day); lastDay = day; }
+      var row = li('sched-item' + (i === cur ? ' now' : ''));
+      var t = document.createElement('time'); t.textContent = hm(x.start_timestamp) + '–' + hm(x.end_timestamp);
+      var n = document.createElement('span'); n.setAttribute('dir', 'auto'); n.textContent = x.title || x.name || '';
+      row.appendChild(t); row.appendChild(n);
+    });
+  }
+  function nextInfo() {   // "עד 16:00 · אחר כך Reggae"
+    var i = currentSlot();
+    if (i < 0) return '';
+    var nx = schedule[i + 1], s = 'עד ' + hm(schedule[i].end_timestamp);
+    if (nx) s += ' · אחר כך ' + (nx.title || nx.name);
+    return s;
+  }
 
   var hostsReady = fetch('hosts.json').then(function (r) { return r.json(); }).then(function (h) {
     h = h || {};
@@ -119,8 +171,10 @@
     else setNp(playing ? 'משדרים עכשיו' : 'לחצו על ▶ כדי להאזין', '');
     // הדמות של בן־גוריון היא ברירת המחדל באולפן; לא מציגים אותו כשדרן כשאין שדרן/ית אמיתי/ת
     var known = host.name !== Av.DEFAULT.name;
-    $('hostTag').textContent = known ? ('באולפן: ' + host.name + (show ? ' · ' + show.name : '')) : (show ? show.name : (playlistName ? 'פלייליסט: ' + playlistName : ''));
-    var live = mode === 'live';
+    var live = mode === 'live', nx = live ? nextInfo() : '';
+    var who = known ? ('באולפן: ' + host.name + (show ? ' · ' + show.name : '')) : (show ? show.name : (live ? playlistName : ''));
+    $('hostTag').textContent = [who, nx].filter(Boolean).join(' · ');
+    $('liveBack').hidden = mode !== 'episode';
     $('liveState').textContent = live ? (isLiveHost ? 'שידור חי מהאולפן' : 'שידור חי') : 'פרק מהארכיון';
     $('listeners').textContent = live && listenerCount != null ? '· ' + (listenerCount === 1 ? 'מאזין/ה אחד/ת' : listenerCount + ' מאזינים') : '';
     $('player').classList.toggle('is-live', live && playing);
@@ -562,12 +616,14 @@
     });
     return base;
   }
-  function flagIL(px, py, t) {   // דגל ישראל קטן
-    R(px, py - 8, 1, 8, '#d8c8a0');
+  // דגלים על מקל שננעץ באדמה של העציץ: py = גובה האדמה, ph = אורך המקל, dir = לאיזה צד הבד מתנופף
+  function flagIL(px, py, t, ph, dir) {   // דגל ישראל קטן
+    ph = ph || 8; dir = dir || 1;
+    R(px, py - ph, 1, ph, '#d8c8a0');
     for (var i = 0; i < 7; i++) {
       var wob = Math.round(Math.sin(t * 3 + i * 0.7) * (i / 7));
-      for (var r = 0; r < 5; r++) R(px + 1 + i, py - 8 + r + wob, 1, 1, (r === 0 || r === 4) ? '#0038b8' : '#ffffff');
-      if (i === 3) R(px + 1 + i, py - 6 + wob, 1, 1, '#0038b8');
+      for (var r = 0; r < 5; r++) R(px + dir * (1 + i), py - ph + r + wob, 1, 1, (r === 0 || r === 4) ? '#0038b8' : '#ffffff');
+      if (i === 3) R(px + dir * (1 + i), py - ph + 2 + wob, 1, 1, '#0038b8');
     }
   }
   function ledSign(x, y, w, t) {   // שלט LED של BGU RADIO
@@ -584,13 +640,47 @@
     c.globalAlpha = 1;
     return h;
   }
-  function flagAt(px, py, t) {   // דגל גאווה קטן תקוע בצמח
-    R(px, py - 9, 1, 9, '#d8c8a0');
+  function flagAt(px, py, t, ph, dir) {   // דגל גאווה קטן נעוץ בעציץ
+    ph = ph || 9; dir = dir || 1;
+    R(px, py - ph, 1, ph, '#d8c8a0');
     var cols = ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787'];
     for (var cx2 = 0; cx2 < 7; cx2++) {
       var wob = Math.round(Math.sin(t * 3.2 + cx2 * 0.7) * (cx2 / 7));
-      for (var r = 0; r < 6; r++) R(px + 1 + cx2, py - 9 + r + wob, 1, 1, cols[r]);
+      for (var r = 0; r < 6; r++) R(px + dir * (1 + cx2), py - ph + r + wob, 1, 1, cols[r]);
     }
+  }
+  function pottedPlant(px, shelfY, s, t) {   // עציץ על מדף, עם שני הדגלים נעוצים באדמה ובולטים מעל העלים
+    var soil = plant(px, shelfY, s);
+    var leafTop = 11 * s;   // גובה העלים מעל האדמה
+    flagAt(px + s, soil, t, leafTop + 9, 1);
+    flagIL(px - s, soil, t, leafTop + 4, -1);
+  }
+  function radioBox(x, shelfY, w, t) {   // רדיו טרנזיסטור קטן על המדף
+    var h = 11; w = Math.max(16, Math.min(w, 24));
+    R(x - 1, shelfY - h - 1, w + 2, h + 1, '#0d0e10'); R(x, shelfY - h, w, h, '#c3562a'); R(x, shelfY - h, w, 1, '#e48553');
+    for (var gy = shelfY - h + 3; gy < shelfY - 2; gy += 2) R(x + 2, gy, Math.round(w * 0.45), 1, '#7a3318');
+    var dx = x + Math.round(w * 0.6);
+    R(dx, shelfY - h + 3, w - (dx - x) - 2, 4, '#f4e3c1'); R(dx + 1 + Math.round((Math.sin(t * 0.4) + 1) * 2), shelfY - h + 3, 1, 4, '#e63946');
+    R(x + w - 4, shelfY - h - 6, 1, 6, '#8a919b');
+  }
+  // שלט ה־LED הראשי: BGU RADIO בשורה אחת מעל החלון, ונורת ON AIR קטנה לידו
+  function stationSign(cx, y, maxW, t) {
+    var k = 3; while (k > 1 && (9 * 4 - 1) * k + 12 > maxW) k--;
+    var tw = (9 * 4 - 1) * k, w = tw + 12, h = 5 * k + 8, x = Math.round(cx - w / 2);
+    R(x - 2, y - 2, w + 4, h + 4, '#000'); R(x - 1, y - 1, w + 2, h + 2, '#3a3e45'); R(x, y, w, h, '#0b0c0e');
+    var glow = 0.85 + 0.15 * Math.sin(t * 2.1), col = mix('#ff8a1f', '#ffc27a', glow);
+    c.globalAlpha = 0.2; R(x + 4, y + 2, w - 8, h - 4, '#ff8a1f'); c.globalAlpha = 1;
+    text('BGU RADIO', x + 6, y + 4, col, k);
+    c.globalAlpha = 0.35;
+    for (var gx = 1; gx < w; gx += 2) R(x + gx, y, 1, h, '#000000');
+    for (var gy = 1; gy < h; gy += 2) R(x, y + gy, w, 1, '#000000');
+    c.globalAlpha = 1;
+    // נורת ON AIR: דולקת רק כשמנגנים
+    var on = playing, lx = x + w + 6, lw = 26, lh = 9, ly = y + Math.round((h - lh) / 2);
+    R(lx - 1, ly - 1, lw + 2, lh + 2, '#000'); R(lx, ly, lw, lh, on ? '#e63946' : '#4a1a20');
+    if (on) { c.globalAlpha = 0.15 + 0.08 * Math.sin(t * 3); R(lx - 3, ly - 3, lw + 6, lh + 6, '#ff5a5a'); c.globalAlpha = 1; }
+    text('ON AIR', lx + 2, ly + 2, on ? '#fff' : '#8a4048', 1);
+    return h;
   }
   function record(cx, cy, r, label, t) {   // תקליט תלוי על הקיר: עטיפה צבעונית עם הוויניל שמציץ ממנה
     var sz = 2 * r + 4, sx = cx - r - 4, sy = cy - r - 2;
@@ -644,12 +734,16 @@
   }
 
   function drawDesktop(t, sky) {
-    var wx = Math.round(W * 0.22), ww = Math.round(W * 0.56), wy = Math.round(H * 0.17), wh = Math.round(H * 0.46);
+    var wx = Math.round(W * 0.22), ww = Math.round(W * 0.56);
     var deskTop = Math.round(H * 0.69), k = 3, cx = Math.round(W / 2);
 
     var wall = mix('#1a1d21', '#3a4249', sky.light * 0.6);
     R(0, 0, W, H, wall);
     R(0, deskTop - 8, W, 8, mix(wall, '#000000', 0.35));
+
+    // השלט של התחנה מעל החלון
+    var signH = stationSign(cx - 16, 5, ww - 40, t);
+    var wy = 5 + signH + 8, wh = Math.round(H * 0.63) - wy;
 
     // חלון הזכוכית לחדר ההקלטה
     windowScene(wx, wy, ww, wh, t, sky);
@@ -658,8 +752,6 @@
     R(wx + ww / 2 - 1, wy, 3, wh, fr);
     R(wx - 4, wy - 4, ww + 8, 1, '#5a6068'); R(wx - 7, wy + wh + 4, ww + 14, 3, '#8a919b');
     c.globalAlpha = 0.07; R(wx + 4, wy, 10, wh, '#ffffff'); R(wx + 18, wy, 4, wh, '#ffffff'); c.globalAlpha = 1;
-
-    onAirSign(cx, 5, t);
 
     // רמקולים
     var spW = 22, spH = 28, spL = Math.round(W * 0.06), spR = W - spL - spW, spTop = deskTop - spH + 4;
@@ -673,17 +765,17 @@
       }
     }
 
-    // קירות סימטריים: משמאל מדפי עץ עם צמח, מימין שלט LED ומדף
+    // שני קירות סימטריים: אותם שני מדפים באותם גבהים בדיוק.
+    // מדף עליון: תקליטים בשני הצדדים. מדף תחתון: עציץ עם הדגלים משמאל, רדיו קטן מימין. מתחתם הרמקולים על השולחן.
     var xl0 = Math.round(W * 0.03), aw = wx - 12 - xl0, rx = wx + ww + 12;
-    var shLow = spTop - 6, shUp = shLow - 34;
+    var shLow = spTop - 6, shUp = shLow - 46;
     shelf(xl0, shUp, aw); shelf(xl0, shLow, aw);
-    standRecord(xl0 + 4, shUp, '#ff8a1f', t); standRecord(xl0 + 22, shUp, '#f4e3c1', t);
-    var pbase = plant(xl0 + Math.round(aw * 0.5), shLow, 2);
-    flagIL(xl0 + Math.round(aw * 0.5) - 14, pbase - 8, t);
-    flagAt(xl0 + Math.round(aw * 0.5) + 10, pbase - 6, t);
-    ledSign(rx, wy - 2, aw, t);
-    shelf(rx, shLow, aw);
-    standRecord(rx + 4, shLow, '#2a9d8f', t); standRecord(rx + 22, shLow, '#e9c46a', t);
+    shelf(rx, shUp, aw); shelf(rx, shLow, aw);
+    var rp = Math.round((aw - 30) / 2);
+    standRecord(xl0 + rp, shUp, '#ff8a1f', t); standRecord(xl0 + rp + 18, shUp, '#f4e3c1', t);
+    standRecord(rx + rp, shUp, '#2a9d8f', t); standRecord(rx + rp + 18, shUp, '#e9c46a', t);
+    pottedPlant(xl0 + Math.round(aw / 2), shLow, 2, t);
+    radioBox(rx + Math.round((aw - 22) / 2), shLow, 22, t);
     speaker(spL); speaker(spR);
 
     // צמחים מטפסים משני צידי החלון
@@ -699,13 +791,6 @@
     // שולחן הקונסולה
     R(0, deskTop, W, H - deskTop, '#343940'); R(0, deskTop, W, 2, '#6a717b'); R(0, deskTop + 12, W, 1, '#23262b');
     R(0, deskTop + 13, W, 2, '#ff8a1f');
-
-    // שני פטפונים, סימטריים
-    [spL + spW + 12, spR - 44].forEach(function (tx) {
-      var ty = deskTop - 2;
-      R(tx - 1, ty - 1, 34, 6, '#000'); R(tx, ty, 32, 5, '#6d747f'); R(tx, ty, 32, 1, '#9aa3ad');
-      disc(tx + 16, ty - 1, 7, '#ff8a1f', t * 2.4);
-    });
 
     // שני מיקסרים זהים
     var botPad = 3;
@@ -725,10 +810,9 @@
   function drawMobile(t, sky) {
     var wall = mix('#1a1d21', '#3a4249', sky.light * 0.6);
     R(0, 0, W, H, wall);
-    var topPad = 22, botPad = 3;
+    var botPad = 3, signH = stationSign(Math.round(W / 2) - 16, 4, W - 40, t), topPad = 4 + signH + 2;
     var k = Math.max(2, Math.min(4, Math.floor(W / 36)));
     var mixH = Math.min(52, Math.round(H * 0.22));
-    onAirSign(Math.round(W / 2), 5, t);
     var wx = 4, ww = W - 8, wy = topPad + 6;
     var wh = Math.max(Math.round(H * 0.25), Math.min(Math.round(W * 1.1), H - botPad - mixH - 6 - wy - 12 - 16 * k));
     windowScene(wx, wy, ww, wh, t, sky);
@@ -740,12 +824,14 @@
     var deskTop = wy + wh + 12 + 22 * k - 6 * k;
     deskTop = Math.min(deskTop, H - botPad - 40);
     var cx = Math.round(W / 2);
-    // מדפי עץ משמאל, שלט LED מימין
+    // מדפים באותו גובה משני הצדדים: עציץ עם דגלים משמאל, רדיו ותקליט מימין
     var fy = wy + wh + 12, fh = deskTop - fy - 4, fw = cx - 9 * k - 8;
-    if (fh > 20 && fw > 22) {
-      shelf(3, fy + fh - 10, fw - 3); standRecord(6, fy + fh - 10, '#ff8a1f', t);
-      if (fh > 44) { shelf(3, fy + 14, fw - 3); standRecord(6, fy + 14, '#f4e3c1', t); }
-      ledSign(W - fw, fy, fw - 3, t);
+    if (fh > 30 && fw > 22) {
+      var sy = fy + fh - 8;
+      shelf(3, sy, fw - 3); shelf(W - fw, sy, fw - 3);
+      pottedPlant(3 + Math.round((fw - 3) / 2), sy, 1, t);
+      radioBox(W - fw + Math.round((fw - 3 - 18) / 2), sy, 18, t);
+      if (fh > 40) { shelf(W - fw, fy + 6, fw - 3); standRecord(W - fw + Math.round((fw - 15) / 2), fy + 6, '#2a9d8f', t); }
     }
     // כיסא + שדרן/ית
     R(cx - 9 * k, deskTop - 14 * k, 18 * k, 14 * k + 4, '#000');
@@ -877,6 +963,20 @@
   window.addEventListener('popstate', function () { if (location.hash === '#archive') openLib(false); else closeLib(false); });
   window.addEventListener('scroll', function () { $('toTop').hidden = !document.body.classList.contains('lib') || window.scrollY < 240; }, { passive: true });
   $('toTop').addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+  function setSched(open) {
+    $('sched').hidden = !open; $('schedBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+    $('schedBtn').classList.toggle('on', open);
+    if (open) renderSchedule();
+  }
+  $('schedBtn').addEventListener('click', function (e) { e.stopPropagation(); setSched($('sched').hidden); });
+  $('schedClose').addEventListener('click', function () { setSched(false); $('schedBtn').focus(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sched').hidden) { setSched(false); $('schedBtn').focus(); } });
+  document.addEventListener('click', function (e) { if (!$('sched').hidden && !$('sched').contains(e.target)) setSched(false); });
+  if (window.ResizeObserver) {
+    var playerRO = new ResizeObserver(function () { document.documentElement.style.setProperty('--player-h', $('player').offsetHeight + 'px'); });
+    playerRO.observe($('player'));
+  }
 
   if (location.hash === '#archive') openLib(false);
   refreshText();
