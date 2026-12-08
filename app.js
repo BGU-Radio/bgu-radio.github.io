@@ -656,31 +656,13 @@
     flagIL(px - s, soil, t, leafTop + 4, -1);
   }
   function radioBox(x, shelfY, w, t) {   // רדיו טרנזיסטור קטן על המדף
-    var h = 11; w = Math.max(16, Math.min(w, 24));
+    var h = 17; w = Math.max(16, Math.min(w, 24));
     R(x - 1, shelfY - h - 1, w + 2, h + 1, '#0d0e10'); R(x, shelfY - h, w, h, '#c3562a'); R(x, shelfY - h, w, 1, '#e48553');
-    for (var gy = shelfY - h + 3; gy < shelfY - 2; gy += 2) R(x + 2, gy, Math.round(w * 0.45), 1, '#7a3318');
+    for (var gy = shelfY - h + 3; gy < shelfY - 3; gy += 2) R(x + 2, gy, Math.round(w * 0.45), 1, '#7a3318');
     var dx = x + Math.round(w * 0.6);
-    R(dx, shelfY - h + 3, w - (dx - x) - 2, 4, '#f4e3c1'); R(dx + 1 + Math.round((Math.sin(t * 0.4) + 1) * 2), shelfY - h + 3, 1, 4, '#e63946');
-    R(x + w - 4, shelfY - h - 6, 1, 6, '#8a919b');
-  }
-  // שלט ה־LED הראשי: BGU RADIO בשורה אחת מעל החלון, ונורת ON AIR קטנה לידו
-  function stationSign(cx, y, maxW, t) {
-    var k = 3; while (k > 1 && (9 * 4 - 1) * k + 12 > maxW) k--;
-    var tw = (9 * 4 - 1) * k, w = tw + 12, h = 5 * k + 8, x = Math.round(cx - w / 2);
-    R(x - 2, y - 2, w + 4, h + 4, '#000'); R(x - 1, y - 1, w + 2, h + 2, '#3a3e45'); R(x, y, w, h, '#0b0c0e');
-    var glow = 0.85 + 0.15 * Math.sin(t * 2.1), col = mix('#ff8a1f', '#ffc27a', glow);
-    c.globalAlpha = 0.2; R(x + 4, y + 2, w - 8, h - 4, '#ff8a1f'); c.globalAlpha = 1;
-    text('BGU RADIO', x + 6, y + 4, col, k);
-    c.globalAlpha = 0.35;
-    for (var gx = 1; gx < w; gx += 2) R(x + gx, y, 1, h, '#000000');
-    for (var gy = 1; gy < h; gy += 2) R(x, y + gy, w, 1, '#000000');
-    c.globalAlpha = 1;
-    // נורת ON AIR: דולקת רק כשמנגנים
-    var on = playing, lx = x + w + 6, lw = 26, lh = 9, ly = y + Math.round((h - lh) / 2);
-    R(lx - 1, ly - 1, lw + 2, lh + 2, '#000'); R(lx, ly, lw, lh, on ? '#e63946' : '#4a1a20');
-    if (on) { c.globalAlpha = 0.15 + 0.08 * Math.sin(t * 3); R(lx - 3, ly - 3, lw + 6, lh + 6, '#ff5a5a'); c.globalAlpha = 1; }
-    text('ON AIR', lx + 2, ly + 2, on ? '#fff' : '#8a4048', 1);
-    return h;
+    R(dx, shelfY - h + 3, w - (dx - x) - 2, 5, '#f4e3c1'); R(dx + 1 + Math.round((Math.sin(t * 0.4) + 1) * 2), shelfY - h + 3, 1, 5, '#e63946');
+    R(dx + 1, shelfY - 7, 3, 3, '#2a2e34'); R(x + w - 5, shelfY - 7, 3, 3, '#2a2e34');   // כפתורים
+    R(x + w - 4, shelfY - h - 5, 1, 5, '#8a919b');   // אנטנה
   }
   function record(cx, cy, r, label, t) {   // תקליט תלוי על הקיר: עטיפה צבעונית עם הוויניל שמציץ ממנה
     var sz = 2 * r + 4, sx = cx - r - 4, sy = cy - r - 2;
@@ -741,9 +723,8 @@
     R(0, 0, W, H, wall);
     R(0, deskTop - 8, W, 8, mix(wall, '#000000', 0.35));
 
-    // השלט של התחנה מעל החלון
-    var signH = stationSign(cx - 16, 5, ww - 40, t);
-    var wy = 5 + signH + 8, wh = Math.round(H * 0.63) - wy;
+    var wy = Math.max(22, Math.round(H * 0.17)), wh = Math.round(H * 0.63) - wy;
+    onAirSign(cx, 5, t);
 
     // חלון הזכוכית לחדר ההקלטה
     windowScene(wx, wy, ww, wh, t, sky);
@@ -765,17 +746,14 @@
       }
     }
 
-    // שני קירות סימטריים: אותם שני מדפים באותם גבהים בדיוק.
-    // מדף עליון: תקליטים בשני הצדדים. מדף תחתון: עציץ עם הדגלים משמאל, רדיו קטן מימין. מתחתם הרמקולים על השולחן.
+    // שני הקירות: מדף אחד בכל צד, באותו גובה, מעל הרמקולים.
+    // משמאל עציץ גבוה עם הדגלים, מימין רדיו. שלט ה־LED תלוי בקיר הימני, בגובה ראש החלון.
     var xl0 = Math.round(W * 0.03), aw = wx - 12 - xl0, rx = wx + ww + 12;
-    var shLow = spTop - 6, shUp = shLow - 46;
-    shelf(xl0, shUp, aw); shelf(xl0, shLow, aw);
-    shelf(rx, shUp, aw); shelf(rx, shLow, aw);
-    var rp = Math.round((aw - 30) / 2);
-    standRecord(xl0 + rp, shUp, '#ff8a1f', t); standRecord(xl0 + rp + 18, shUp, '#f4e3c1', t);
-    standRecord(rx + rp, shUp, '#2a9d8f', t); standRecord(rx + rp + 18, shUp, '#e9c46a', t);
+    var shLow = spTop - 6;
+    shelf(xl0, shLow, aw); shelf(rx, shLow, aw);
     pottedPlant(xl0 + Math.round(aw / 2), shLow, 2, t);
     radioBox(rx + Math.round((aw - 22) / 2), shLow, 22, t);
+    ledSign(rx, wy, aw, t);
     speaker(spL); speaker(spR);
 
     // צמחים מטפסים משני צידי החלון
@@ -810,7 +788,8 @@
   function drawMobile(t, sky) {
     var wall = mix('#1a1d21', '#3a4249', sky.light * 0.6);
     R(0, 0, W, H, wall);
-    var botPad = 3, signH = stationSign(Math.round(W / 2) - 16, 4, W - 40, t), topPad = 4 + signH + 2;
+    var botPad = 3, topPad = 22;
+    onAirSign(Math.round(W / 2), 5, t);
     var k = Math.max(2, Math.min(4, Math.floor(W / 36)));
     var mixH = Math.min(52, Math.round(H * 0.22));
     var wx = 4, ww = W - 8, wy = topPad + 6;
@@ -824,14 +803,14 @@
     var deskTop = wy + wh + 12 + 22 * k - 6 * k;
     deskTop = Math.min(deskTop, H - botPad - 40);
     var cx = Math.round(W / 2);
-    // מדפים באותו גובה משני הצדדים: עציץ עם דגלים משמאל, רדיו ותקליט מימין
+    // משמאל מדף עם העציץ והדגלים, מימין שלט ה־LED במקום מדף
     var fy = wy + wh + 12, fh = deskTop - fy - 4, fw = cx - 9 * k - 8;
     if (fh > 30 && fw > 22) {
       var sy = fy + fh - 8;
-      shelf(3, sy, fw - 3); shelf(W - fw, sy, fw - 3);
+      shelf(3, sy, fw - 3);
       pottedPlant(3 + Math.round((fw - 3) / 2), sy, 1, t);
-      radioBox(W - fw + Math.round((fw - 3 - 18) / 2), sy, 18, t);
-      if (fh > 40) { shelf(W - fw, fy + 6, fw - 3); standRecord(W - fw + Math.round((fw - 15) / 2), fy + 6, '#2a9d8f', t); }
+      var lh = 5 * 2 + 5 + 10;
+      ledSign(W - fw, fy + Math.max(0, Math.round((fh - lh) / 2)), fw - 3, t);
     }
     // כיסא + שדרן/ית
     R(cx - 9 * k, deskTop - 14 * k, 18 * k, 14 * k + 4, '#000');
