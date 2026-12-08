@@ -49,7 +49,8 @@
   // הדמות היא 16x22 "פיקסלי דמות". k = כמה פיקסלים אמיתיים לכל פיקסל דמות
   function drawHost(c, cfgIn, x, y, k, speaking, t) {
     var cfg = normalize(cfgIn);
-    var bob = speaking && Math.sin(t * 1.3) > 0.82 ? 1 : 0;   // הנהון עדין וחלקי, לא קפיצות
+    var bob = speaking && Math.sin(t * 3.6) > 0 ? 1 : 0;   // רוקד רק כשיש שמע: נדנוד קל וקצבי
+    x = x + (speaking ? Math.round(Math.sin(t * 1.8)) * k : 0);
     var oy = y + bob * k;
     function P(a, b, w, h, col) {
       c.fillStyle = col;
@@ -77,7 +78,7 @@
       P(6, 12, 4, 1, skinD);
     }
     // זרועות
-    var hand = speaking ? ((Math.floor(t * 1.5) % 2) ? 0 : 1) : 0;
+    var hand = speaking ? ((Math.floor(t * 3.6) % 2) ? 0 : 1) : 0;
     P(1, 13, 2, 7, sh); P(13, 13, 2, 7, sh);
     P(1, 20 - hand, 2, 2, skin); P(13, 20 + hand, 2, 2, skin);
 
