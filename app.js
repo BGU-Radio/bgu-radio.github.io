@@ -12,7 +12,8 @@
     nowPlayingUrl: 'https://bguradio.co/api/nowplaying/bguradio'
   };
   var corsOK = false;          // האם לשרת הסטרים יש CORS (אז אפשר לנתח את האודיו באמת)
-  var hosts = {};              // hosts.json: שם שדרן/ית -> עיצוב דמות
+  var hostsData = { hosts: {}, shows: [] };   // hosts.json: שדרנים + תוכניות שמקשרות ביניהם
+  var playlistName = '';
   var songText = '', streamerName = '', isLiveHost = false, listenerCount = null;
 
   fetch('data/station.json').then(function (r) { return r.json(); }).then(function (s) {
@@ -20,7 +21,11 @@
     if (s.nowPlayingUrl) station.nowPlayingUrl = s.nowPlayingUrl;
   }).catch(function () {}).then(function () { probeCors(); poll(); });
 
-  fetch('hosts.json').then(function (r) { return r.json(); }).then(function (h) { hosts = h || {}; }).catch(function () {});
+  var hostsReady = fetch('hosts.json').then(function (r) { return r.json(); }).then(function (h) {
+    h = h || {};
+    if (!h.hosts && !h.shows) h = { hosts: h, shows: [] };   // תאימות לפורמט הישן: שם -> דמות
+    hostsData = { hosts: h.hosts || {}, shows: h.shows || [] };
+  }).catch(function () {});
 
   function probeCors() {
     // אם אפשר לקרוא את הסטרים בבקשת CORS, נוכל לחבר Analyser אמיתי. אחרת הויזואלייזר מדומה.
@@ -38,6 +43,8 @@
       if (!j) return;
       var song = j.now_playing && j.now_playing.song;
       songText = song ? (song.text || [song.artist, song.title].filter(Boolean).join(' - ')) : '';
+      var pl = j.now_playing && j.now_playing.playlist;
+      playlistName = (typeof pl === 'string' ? pl : '') || '';
       var L = j.listeners;
       listenerCount = L ? (L.current != null ? L.current : (L.total != null ? L.total : null)) : null;
       var lv = j.live;
@@ -49,20 +56,43 @@
   setInterval(poll, 20000);
 
   /* ======================= שדרן/ית על הכיסא ======================= */
-  function currentHostCfg() {
+  function norm(x) { return (x || '').toString().trim().toLowerCase(); }
+  function hostByName(n) {
+    var key = norm(n); if (!key) return null;
+    for (var name in hostsData.hosts) {
+      if (norm(name) === key) { var cfg = Av.normalize(hostsData.hosts[name]); cfg.name = name; return { name: name, cfg: cfg }; }
+    }
+    return null;
+  }
+  function showByName(n) {
+    var key = norm(n); if (!key) return null;
+    for (var i = 0; i < hostsData.shows.length; i++) {
+      var sh = hostsData.shows[i];
+      if (norm(sh.name) === key || (sh.match || []).some(function (m) { return norm(m) === key; })) return sh;
+    }
+    return null;
+  }
+  // names: מועמדים לפי סדר עדיפות (שם שדרן/ית, שם תוכנית, פלייליסט...). מחזיר { name, cfg, show } או null
+  function resolveHost(names) {
+    var i, h, sh;
+    for (i = 0; i < names.length; i++) { h = hostByName(names[i]); if (h) { h.show = showByName(names[i]); return h; } }
+    for (i = 0; i < names.length; i++) {
+      sh = showByName(names[i]);
+      if (sh && sh.hosts) for (var k = 0; k < sh.hosts.length; k++) { h = hostByName(sh.hosts[k]); if (h) { h.show = sh; return h; } }
+    }
+    return null;
+  }
+  function currentHost() {
     if (Q.get('preview')) {
-      try { var mine = JSON.parse(localStorage.getItem('bgu_host_avatar') || 'null'); if (mine) return Av.normalize(mine); } catch (e) {}
+      try { var mine = JSON.parse(localStorage.getItem('bgu_host_avatar') || 'null'); if (mine) { var m = Av.normalize(mine); return { name: m.name, cfg: m }; } } catch (e) {}
     }
-    var key = (streamerName || '').trim().toLowerCase();
-    if (key) {
-      for (var n in hosts) { if (n.trim().toLowerCase() === key) return Av.normalize(hosts[n]); }
-    }
-    return Av.DEFAULT;   // עד שמזהים מי משדר, יושב שם בן־גוריון
+    var r = null;
+    if (mode === 'episode' && epInfo) r = resolveHost([epInfo.host, epInfo.series]);
+    else r = resolveHost(isLiveHost ? [streamerName, playlistName] : [playlistName]);
+    return r || { name: Av.DEFAULT.name, cfg: Av.DEFAULT, show: null };
   }
-  function currentHostName() {
-    if (isLiveHost && streamerName) return streamerName;
-    return Av.DEFAULT.name;
-  }
+  function currentHostCfg() { return currentHost().cfg; }
+  function currentHostName() { return currentHost().name; }
 
   /* ======================= טקסטים וכפתורי נגן ======================= */
   var mode = 'live';           // 'live' | 'episode'
@@ -70,25 +100,32 @@
   var epInfo = null;
   var statusMsg = '';
 
+  var lastNpKey = '';
+  function setNp(label, song) {
+    var el = $('np'), key = label + '|' + song;
+    if (key === lastNpKey) return;
+    lastNpKey = key;
+    el.textContent = '';
+    if (label) el.appendChild(document.createTextNode(label + (song ? '  ' : '')));
+    if (song) { var b = document.createElement('bdi'); b.textContent = song; el.appendChild(b); }   // שיר באנגלית לא מבלבל את סדר המילים בעברית
+    el.style.animationDuration = Math.max(14, Math.round((label.length + song.length) * 0.45)) + 's';
+    el.style.animationName = 'none'; void el.offsetWidth; el.style.animationName = '';
+  }
   function refreshText() {
-    var text;
-    if (statusMsg) text = statusMsg;
-    else if (mode === 'episode' && epInfo) text = (playing ? '' : 'II ') + epInfo.title;
-    else if (playing) text = songText ? ('מתנגן: ' + songText) : 'משדרים עכשיו · רדיו בן־גוריון';
-    else text = songText ? ('עכשיו בשידור: ' + songText) : 'רדיו בן־גוריון · באר שבע · לחצו להאזנה';
-    $('np').textContent = text;
-    $('npMini').textContent = text;
-    $('hostTag').textContent = 'באולפן: ' + currentHostName();
+    var host = currentHost(), show = host.show;
+    if (statusMsg) setNp(statusMsg, '');
+    else if (mode === 'episode' && epInfo) setNp((playing ? '' : 'II ') + (epInfo.series ? epInfo.series + ' · ' : ''), epInfo.title || '');
+    else if (isLiveHost) setNp('בשידור חי' + (show ? ' · ' + show.name : '') + (streamerName ? ' · ' + streamerName : '') + (songText ? ' · ברקע:' : ''), songText);
+    else if (songText) setNp((show ? show.name + ' · ' : '') + (playing ? 'עכשיו מתנגן:' : 'עכשיו בשידור:'), songText);
+    else setNp(playing ? 'משדרים עכשיו · רדיו בן־גוריון' : 'רדיו בן־גוריון · באר שבע · לחצו להאזנה', '');
+    $('hostTag').textContent = 'באולפן: ' + host.name + (show ? ' · ' + show.name : '');
     $('listeners').textContent = (listenerCount == null ? '0' : listenerCount) + ' LISTENERS';
     var icon = playing ? 'II' : '▶';
     $('play').textContent = icon;
-    $('playMini').textContent = icon;
     var label = playing ? 'השהיה' : 'הפעלה';
     $('play').setAttribute('aria-label', label);
-    $('playMini').setAttribute('aria-label', label);
     var backVisible = mode === 'episode';
     $('liveBack').hidden = !backVisible;
-    $('liveBackMini').hidden = !backVisible;
     $('onAir').classList.toggle('on', (mode === 'live' && playing) || isLiveHost);
   }
 
@@ -170,10 +207,8 @@
     if (playing) stopLive(); else playLive();
   }
   $('play').addEventListener('click', togglePlay);
-  $('playMini').addEventListener('click', togglePlay);
   function backToLive() { stopEpisode(true); playLive(); }
   $('liveBack').addEventListener('click', backToLive);
-  $('liveBackMini').addEventListener('click', backToLive);
 
   $('vol').addEventListener('input', function () { var v = this.value / 100; audio.volume = v; epAudio.volume = v; });
   audio.volume = epAudio.volume = 0.8;
@@ -266,7 +301,7 @@
     }
     var b = 0, m = 0, h = 0;
     for (var s = 0; s < N; s++) {
-      spec[s] = Math.max(target[s], spec[s] * 0.86);
+      spec[s] = target[s] > spec[s] ? spec[s] + (target[s] - spec[s]) * 0.3 : spec[s] * 0.93;   // עולה ויורד לאט, בלי רעד
       if (s < 8) b += spec[s]; else if (s < 24) m += spec[s]; else h += spec[s];
     }
     bass = b / 8; midE = m / 16; highE = h / 24;
@@ -370,10 +405,11 @@
         else if (L.map === 'rev') idx = Math.min(N - 1, Math.floor((1 - xr) * (N - 1)));
         else idx = Math.min(N - 1, Math.floor(xr * (N - 1)));
         var amp = spec[idx];
-        var hh = Math.floor(h * L.scale * ridge(xr, L.seed) * (0.72 + amp * L.react * 0.9));
+        var hh = Math.floor(h * L.scale * ridge(xr, L.seed) * (0.86 + amp * L.react * 0.13));
         var top = y + h - hh;
-        R(x + xx, top, 1, hh, col);
-        R(x + xx, top, 1, 1, hi);
+        var colX = amp > 0.12 ? mix(col, hi, Math.min(1, amp * 0.9)) : col;   // האנרגיה נראית בצבע ובקצה, לא בגובה
+        R(x + xx, top, 1, hh, colX);
+        R(x + xx, top, 1, 2, hi);
         // שכבות סלע
         if (hh > 8) { R(x + xx, top + 6, 1, 1, lo); if (hh > 16) R(x + xx, top + 13, 1, 1, lo); if (hh > 26) R(x + xx, top + 21, 1, 1, lo); }
       }
@@ -429,30 +465,39 @@
   /* ======================= סצנת מחשב ======================= */
   /* ======================= החדר (בהשראת "תדר פיקסל") ======================= */
   var VINYL = ['#ff8a1f', '#f4e3c1', '#2a9d8f', '#d9792b', '#e9c46a', '#7fb7a4', '#c8553d', '#f4e3c1'];
-  function bookshelf(x, y, w, h, t) {
-    R(x - 2, y - 2, w + 4, h + 4, '#2a170b'); R(x, y, w, h, '#1a0f07');
-    var rows = 3, rh = Math.floor(h / rows);
-    for (var r = 0; r < rows; r++) {
-      var ry = y + r * rh, bx = x + 2, i = 0;
-      while (bx < x + w - 4) {
-        var bw = 3 + ((i * 7 + r * 3) % 3), bh = rh - 6 - ((i * 5 + r) % 4);
-        if (bx + bw > x + w - 2) break;
-        R(bx, ry + rh - 3 - bh, bw, bh, VINYL[(i + r * 3) % 8]);
-        R(bx, ry + rh - 3 - bh, bw, 1, 'rgba(255,255,255,.35)');
-        bx += bw + 1; i++;
+  // לוח קצף אקוסטי (פירמידות), הסימן המובהק של אולפן
+  var foamCache = {};
+  function foam(x, y, w, h, tint) {
+    x = Math.round(x); y = Math.round(y); w = Math.floor(w / 8) * 8; h = Math.floor(h / 8) * 8;
+    if (w < 8 || h < 8) return;
+    var key = w + 'x' + h + (tint ? 't' : 'g'), cv = foamCache[key];
+    if (!cv) {
+      cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      var g = cv.getContext('2d'), n = 8;
+      var pal = tint ? ['#c9742f', '#a65a22', '#6e3a14', '#4a260c'] : ['#5d646e', '#454b54', '#2a2e34', '#181a1e'];   // למעלה, שמאל, ימין, למטה
+      for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) {
+        var u = xx % n, v = yy % n, m = n - 1;
+        var col = (v < u && v < m - u) ? pal[0] : (u < v && u < m - v) ? pal[1] : (u > v && u > m - v) ? pal[2] : pal[3];
+        if (u === m || v === m) col = '#0d0e10';
+        g.fillStyle = col; g.fillRect(xx, yy, 1, 1);
       }
-      R(x, ry + rh - 3, w, 3, '#7b4c2a'); R(x, ry + rh - 3, w, 1, '#a8683a');
+      foamCache[key] = cv;
     }
+    R(x - 1, y - 1, w + 2, h + 2, '#0d0e10');
+    c.drawImage(cv, x, y);
   }
-  function plant(px, py, s) {
-    R(px - 4 * s, py - 6 * s, 8 * s, 6 * s, '#c1440e'); R(px - 4 * s, py - 6 * s, 8 * s, s, '#e0662a');
-    var base = py - 6 * s;
-    var leaves = [[-14, -16, '#2a9d8f'], [-9, -22, '#1f7a6f'], [-3, -25, '#2a9d8f'], [4, -24, '#1f7a6f'], [10, -20, '#2a9d8f'], [15, -13, '#1f7a6f']];
-    leaves.forEach(function (L) {
-      line(px, base, px + L[0] * s / 2, base + L[1] * s / 2, L[2]);
-      line(px + 1, base, px + 1 + L[0] * s / 2, base + L[1] * s / 2, L[2]);
-      R(px + L[0] * s / 2 - 1, base + L[1] * s / 2 - 1, 3, 3, L[2]);
-    });
+  function ceiling(w, hgt) {
+    R(0, 0, w, hgt, '#30353b');
+    for (var xx = 0; xx < w; xx += 18) R(xx, 0, 1, hgt, '#1c1f23');
+    for (var yy = 6; yy < hgt; yy += 8) R(0, yy, w, 1, '#1c1f23');
+    R(0, hgt, w, 1, '#0d0e10'); R(0, hgt + 1, w, 2, '#5a6068');
+  }
+  function popFilter(px, py) {     // מסנן פופ מעל המיקרופון
+    for (var dy = -5; dy <= 5; dy++) for (var dx = -4; dx <= 4; dx++) {
+      var e = (dx * dx) / 16 + (dy * dy) / 30;
+      if (e <= 1 && e > 0.62) R(px + dx, py + dy, 1, 1, '#0d0e10');
+      else if (e <= 0.62 && ((dx + dy) & 1) === 0) R(px + dx, py + dy, 1, 1, 'rgba(180,190,200,.35)');
+    }
   }
   function rack(rx, ry, t) {
     R(rx - 1, ry - 1, 26, 40, '#000'); R(rx, ry, 24, 38, '#2c3038');
@@ -474,22 +519,14 @@
     var tw = Math.round(Math.sin(t * 1.6) * 1.2);
     R(cx - 2, cy - 4 + tw, 3, 2, f); R(cx - 4, cy - 6 + tw, 2, 3, f);
   }
-  function stringLights(x, y, w, t) {
-    var n = Math.max(8, Math.floor(w / 9));
-    for (var i = 0; i <= n; i++) {
-      var px = x + (w * i) / n, sag = Math.sin((i / n) * Math.PI) * 5;
-      R(px, y + sag, 1, 1, '#000');
-      var lit = ((Math.floor(t * 1.3) + i) % 4) !== 0;
-      R(px - 1, y + sag + 1, 2, 3, lit ? ['#ffd27a', '#ff8a1f', '#fff1c1'][i % 3] : '#5a4a30');
-    }
-  }
   function floorAndDesk(deskTop, t) {
-    // רצפת עץ
-    R(0, deskTop + 26, W, H - deskTop - 26, '#6b3f1f');
-    for (var xp = 18; xp < W; xp += 34) R(xp, deskTop + 28, 1, H - deskTop - 28, '#4f2e15');
-    R(0, deskTop + 26, W, 2, '#3a210e');
-    // שולחן
-    R(0, deskTop, W, 26, '#a8683a'); R(0, deskTop, W, 2, '#d49a64'); R(0, deskTop + 13, W, 1, '#8a5128');
+    // שטיח אולפן כהה
+    R(0, deskTop + 26, W, H - deskTop - 26, '#1f2226');
+    for (var xp = 0; xp < W; xp += 4) R(xp, deskTop + 28, 1, H - deskTop - 28, '#262a2f');
+    R(0, deskTop + 26, W, 2, '#0d0e10');
+    // שולחן קונסולה
+    R(0, deskTop, W, 26, '#343940'); R(0, deskTop, W, 2, '#6a717b'); R(0, deskTop + 13, W, 1, '#23262b');
+    R(0, deskTop + 24, W, 2, '#ff8a1f');
   }
 
   function drawDesktop(t, sky) {
@@ -498,21 +535,19 @@
     var k = H >= 330 ? 3 : 2;
     var cx = Math.round(W / 2);
 
-    // קיר: טורקיז-אפור חם, בלי סגול
-    var wall = mix('#1b2326', '#415a5e', sky.light * 0.85);
+    // קיר אולפן: אפור-פחם, תקרת פאנלים, קצף אקוסטי
+    var wall = mix('#1a1d21', '#3a4249', sky.light * 0.6);
     R(0, 0, W, H, wall);
-    var stripe = mix(wall, '#000000', 0.14);
-    for (var xs = 0; xs < W; xs += 10) R(xs, 0, 1, deskTop, stripe);
-    R(0, 0, W, 5, '#3a210e'); R(0, 5, W, 1, '#a8683a');           // קורת תקרה
-    R(0, deskTop - 10, W, 10, mix(wall, '#000000', 0.28));
+    ceiling(W, 7);
+    R(0, deskTop - 10, W, 10, mix(wall, '#000000', 0.35));
 
-    // חלון
+    // חלון הזכוכית לחדר ההקלטה
     windowScene(wx, wy, ww, wh, t, sky);
-    var fr = '#3a210e';
+    var fr = '#14161a';
     R(wx - 4, wy - 4, ww + 8, 4, fr); R(wx - 4, wy + wh, ww + 8, 4, fr); R(wx - 4, wy, 4, wh, fr); R(wx + ww, wy, 4, wh, fr);
-    R(wx + ww / 2 - 1, wy, 3, wh, fr); R(wx + ww / 4 - 1, wy, 2, wh, fr); R(wx + ww * 0.75 - 1, wy, 2, wh, fr);
-    R(wx - 7, wy + wh + 4, ww + 14, 4, '#a8683a'); R(wx - 7, wy + wh + 4, ww + 14, 1, '#d49a64');
-    stringLights(wx - 4, wy - 10, ww + 8, t);
+    R(wx + ww / 2 - 1, wy, 3, wh, fr);
+    R(wx - 4, wy - 4, ww + 8, 1, '#5a6068'); R(wx - 7, wy + wh + 4, ww + 14, 3, '#8a919b');
+    c.globalAlpha = 0.07; R(wx + 4, wy, 10, wh, '#ffffff'); R(wx + 18, wy, 4, wh, '#ffffff'); c.globalAlpha = 1;
 
     // שלט ON AIR
     var lit = (mode === 'live' && playing) || isLiveHost;
@@ -522,16 +557,13 @@
     if (lit) { c.globalAlpha = 0.22; R(sx - 5, sy - 4, 46, 21, '#ff5a5a'); c.globalAlpha = 1; }
     text('ON AIR', sx + 6, sy + 3, lit ? '#fff' : '#7a3a3a', 1);
 
-    // כוננית תקליטים וספרים (שמאל)
-    var xl0 = Math.round(W * 0.035), aw = wx - 12 - xl0;
-    if (aw > 30) bookshelf(xl0, wy - 6, aw, deskTop - wy - 12, t);
-
-    // ימין: צמח גבוה + ארון ציוד
+    // קצף אקוסטי משני צידי החלון
+    var xl0 = Math.round(W * 0.03), aw = wx - 14 - xl0;
+    foam(xl0, wy - 4, aw, deskTop - wy - 6, false);
     var rx = wx + ww + 14, rw = W - rx - Math.round(W * 0.03);
     if (rw > 30) {
-      rack(rx + Math.round((rw - 24) / 2), deskTop - 42, t);
-      R(rx + Math.round(rw / 2) - 6, wy + 22, 12, 2, '#a8683a');
-      plant(rx + Math.round(rw / 2), wy + 22, 2);
+      foam(rx, wy - 4, rw, deskTop - wy - 6, true);
+      rack(rx + Math.round((rw - 24) / 2), deskTop - 46, t);
     }
 
     // רמקולים
@@ -574,6 +606,7 @@
     R(cx + 24, deskTop - 18, 2, 27, '#222');
     line(cx + 25, deskTop - 18, cx + 17, deskTop - 26, '#222'); line(cx + 26, deskTop - 18, cx + 18, deskTop - 26, '#111');
     R(cx + 12, deskTop - 34, 7, 10, '#000'); R(cx + 13, deskTop - 33, 5, 8, '#6c757d'); R(cx + 13, deskTop - 33, 5, 2, '#adb5bd');
+    popFilter(cx + 9, deskTop - 29);
 
     // ספל
     R(spR - 22, deskTop + 2, 7, 7, '#f4e3c1'); R(spR - 15, deskTop + 4, 2, 3, '#f4e3c1'); R(spR - 21, deskTop + 3, 5, 2, '#6f4e37');
@@ -581,23 +614,24 @@
 
   /* ======================= סצנת טלפון: חלון + שדרן/ית + מיקסר ======================= */
   function drawMobile(t, sky) {
-    var wall = mix('#1b2326', '#415a5e', sky.light * 0.85);
+    var wall = mix('#1a1d21', '#3a4249', sky.light * 0.6);
     R(0, 0, W, H, wall);
-    var stripe = mix(wall, '#000000', 0.14);
-    for (var xs = 0; xs < W; xs += 10) R(xs, 0, 1, H, stripe);
     var topPad = Math.ceil(62 / SC), botPad = Math.ceil(78 / SC);
+    ceiling(W, topPad - 2);
     var wx = 4, ww = W - 8, wy = topPad + 6, wh = Math.round(H * 0.26);
     windowScene(wx, wy, ww, wh, t, sky);
-    var fr = '#3a210e';
+    var fr = '#14161a';
     R(wx - 3, wy - 3, ww + 6, 3, fr); R(wx - 3, wy + wh, ww + 6, 3, fr); R(wx - 3, wy, 3, wh, fr); R(wx + ww, wy, 3, wh, fr);
     R(wx + ww / 2 - 1, wy, 2, wh, fr);
-    R(wx - 4, wy + wh + 3, ww + 8, 3, '#a8683a');
-    stringLights(wx - 3, wy - 8, ww + 6, t);
+    R(wx - 4, wy + wh + 3, ww + 8, 3, '#8a919b');
 
     var k = Math.max(2, Math.min(4, Math.floor(W / 36)));
     var deskTop = wy + wh + 12 + 22 * k - 6 * k;
     deskTop = Math.min(deskTop, H - botPad - 54);
     var cx = Math.round(W / 2);
+    // קצף אקוסטי משני צידי השדרן/ית
+    var fy = wy + wh + 12, fh = deskTop - fy - 4, fw = cx - 9 * k - 8;
+    if (fh > 12 && fw > 12) { foam(3, fy, fw - 3, fh, false); foam(W - fw, fy, fw - 3, fh, true); }
     // כיסא + שדרן/ית
     R(cx - 9 * k, deskTop - 14 * k, 18 * k, 14 * k + 4, '#000');
     R(cx - 9 * k + 1, deskTop - 14 * k + 1, 18 * k - 2, 14 * k + 3, '#2d3138');
@@ -606,26 +640,10 @@
     R(cx + 9 * k, deskTop - 10, 2, 12, '#222');
     R(cx + 8 * k - 1, deskTop - 14, 6, 8, '#000'); R(cx + 8 * k, deskTop - 13, 4, 6, '#9aa3ad');
     // שולחן + מיקסר
-    R(0, deskTop, W, H - deskTop, '#6b3f1f');
-    R(0, deskTop, W, 10, '#a8683a'); R(0, deskTop, W, 2, '#d49a64');
+    R(0, deskTop, W, H - deskTop, '#343940');
+    R(0, deskTop, W, 10, '#454b54'); R(0, deskTop, W, 2, '#6a717b'); R(0, deskTop + 10, W, 1, '#ff8a1f');
     var my = deskTop + 6, mh = Math.max(34, H - my - botPad);
     mixer(4, my, W - 8, mh, 5, 0, t, true);
-  }
-
-  /* ======================= מיני-ויזואלייזר ברצועה ======================= */
-  var mini = $('mini'), mc = mini.getContext('2d');
-  function drawMini(sky) {
-    var w = mini.width, h = mini.height;
-    var g = mc.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, sky.top); g.addColorStop(1, sky.bot);
-    mc.fillStyle = g; mc.fillRect(0, 0, w, h);
-    var col = mix(mix(NIGHTC[1], DAYC[1], sky.light), WARMC[1], sky.warm * 0.55);
-    mc.fillStyle = col;
-    for (var x = 0; x < w; x++) {
-      var idx = Math.min(N - 1, Math.floor(Math.abs(x / w - 0.5) * 2 * N * 0.8));
-      var hh = Math.floor(h * (0.75 * ridge(x / w, 3.5) * (0.72 + spec[idx] * 1.1)));
-      mc.fillRect(x, h - hh, 1, hh);
-    }
   }
 
   /* ======================= גודל ולולאת הציור ======================= */
@@ -649,7 +667,7 @@
     var t = ms / 1000;
     updateSpectrum(t);
     var sky = skyAt(israelHour());
-    if (document.body.classList.contains('lib')) { drawMini(sky); return; }
+    if (document.body.classList.contains('lib')) return;
     if (!fitCanvas()) return;
     c.imageSmoothingEnabled = false;
     if (isMobile) drawMobile(t, sky); else drawDesktop(t, sky);
@@ -665,7 +683,7 @@
   }
   function loadLibrary() {
     if (libLoaded) return; libLoaded = true;
-    fetch('data/library.json').then(function (r) { return r.json(); }).then(function (rows) {
+    hostsReady.then(function () { return fetch('data/library.json'); }).then(function (r) { return r.json(); }).then(function (rows) {
       lib = rows.filter(function (x) { return x.kind === 'episode' && x.audio; });
       var freq = {};
       lib.forEach(function (x) { if (x.series) freq[x.series] = (freq[x.series] || 0) + 1; });
@@ -697,6 +715,14 @@
     var d = document.createElement('article'); d.className = 'card';
     if (row.artwork) {
       var img = document.createElement('img'); img.loading = 'lazy'; img.decoding = 'async'; img.alt = ''; img.onerror = function () { img.remove(); }; img.src = row.artwork; d.appendChild(img);
+    }
+    var hh = resolveHost([row.host, row.series]);
+    if (hh) {
+      var bd = document.createElement('canvas'); bd.className = 'badge'; bd.width = 24; bd.height = 30; bd.title = hh.name;
+      var bc = bd.getContext('2d');
+      bc.fillStyle = '#2a2e34'; bc.fillRect(0, 0, 24, 30);
+      Av.draw(bc, hh.cfg, 4, 3, 1, false, 0);
+      d.appendChild(bd);
     }
     var body = document.createElement('div'); body.className = 'body';
     var t = document.createElement('div'); t.className = 't'; t.setAttribute('dir', 'auto'); t.textContent = row.title || '';

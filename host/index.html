@@ -28,6 +28,11 @@
         <input id="name" class="name-input" type="text" maxlength="40" placeholder="השם שלך כשדרן/ית">
         <p class="hint">כשמישהו משדר בשידור חי, האתר מחפש את שם השדרן/ית שמגיע מהסטרים, ואם הוא נמצא ברשימה הדמות שלו יושבת באולפן. עד אז יושב שם בן־גוריון.</p>
       </div>
+      <div class="opt-group"><h3>תוכנית/ות (לא חובה)</h3>
+        <input id="shows" class="name-input" type="text" maxlength="120" placeholder="למשל: שלייקעס, ליניארית To go (מפרידים בפסיק)">
+        <p class="hint">הקישור בין תוכנית לשדרן/ית: כשהתוכנית משודרת, או כשפרק שלה מתנגן מהארכיון, הדמות הזאת יושבת באולפן ומופיעה על כרטיס הפרק.
+        אם לתוכנית יש כמה שדרנים, הראשון ברשימה בקובץ הוא זה שיושב.</p>
+      </div>
       <div id="groups"></div>
       <div class="actions">
         <button id="random" class="btn" type="button">אקראי</button>
@@ -35,9 +40,16 @@
         <button id="save" class="btn primary" type="button">שמירה במכשיר</button>
         <a class="btn" href="../index.html?preview=1">איך זה נראה באולפן</a>
         <button id="copy" class="btn" type="button">העתקת קוד לאתר</button>
+        <button id="send" class="btn primary" type="button">שליחה לצוות לאישור</button>
       </div>
       <p class="hint">שמירה במכשיר נשארת רק בדפדפן הזה, ורק אצלך מוצגת ב"איך זה נראה באולפן".
-      כדי שהדמות תופיע לכל המאזינים, צריך להעתיק את הקוד ולהדביק אותו בקובץ <b>hosts.json</b> בריפו של האתר.</p>
+      כדי שהדמות תופיע לכל המאזינים, שולחים אותה לצוות ("שליחה לצוות לאישור" פותח מייל מוכן), ומי שיש לו הרשאת עריכה בריפו מדביק את הקוד בקובץ <b>hosts.json</b>.</p>
+      <div class="opt-group"><h3>מי יכול מה</h3>
+        <p class="hint" style="margin-top:0"><b>מאזין/ת:</b> רק שומע/ת ורואה.<br>
+        <b>שדרן/ית:</b> מעצב/ת דמות בעמוד הזה ושולח/ת לצוות. זה לא משנה את האתר.<br>
+        <b>צוות (אדמין):</b> מי שחבר בארגון BGU-Radio ב-GitHub עם הרשאת כתיבה. רק הוא מפרסם שינוי ב-<b>hosts.json</b>, וכל שינוי נשמר בהיסטוריה וניתן לביטול.<br>
+        האתר סטטי, ולכן אין כניסה עם סיסמה. ההרשאות הן הרשאות GitHub.</p>
+      </div>
     </div>
   </div>
 </div>

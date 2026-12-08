@@ -71,13 +71,28 @@
     cfg.skin = pick(O.skin); cfg.hair = pick(O.hair)[0]; cfg.hairColor = pick(O.hairColor); cfg.shirtStyle = pick(O.shirtStyle)[0];
     cfg.shirt = pick(O.shirt); cfg.glasses = pick(O.glasses)[0]; cfg.headphones = Math.random() > 0.2; cfg.hp = pick(O.hp); sync();
   });
-  document.getElementById('copy').addEventListener('click', function () {
+  var showsEl = document.getElementById('shows');
+  try { showsEl.value = localStorage.getItem('bgu_host_shows') || ''; } catch (e) {}
+  showsEl.addEventListener('input', function () { try { localStorage.setItem('bgu_host_shows', showsEl.value); } catch (e) {} });
+
+  // קוד להדבקה ב-hosts.json: { "hosts": { שם: דמות }, "shows": [ { name, hosts: [שם] } ] }
+  function buildCode() {
     var name = nameEl.value.trim() || 'שם השדרן/ית';
     var copy = {}; Object.keys(Av.DEFAULT).forEach(function (k) { if (k !== 'name') copy[k] = cfg[k]; });
-    copy.name = name;
-    var txt = JSON.stringify(name) + ': ' + JSON.stringify(copy);
-    var done = function () { toast('הקוד הועתק. מדביקים בתוך hosts.json'); };
+    var hostPart = '"hosts": { ' + JSON.stringify(name) + ': ' + JSON.stringify(copy) + ' }';
+    var shows = showsEl.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    var showPart = shows.length ? '\n"shows": [ ' + shows.map(function (s) { return '{ "name": ' + JSON.stringify(s) + ', "hosts": [' + JSON.stringify(name) + '] }'; }).join(', ') + ' ]' : '';
+    return { name: name, text: hostPart + (showPart ? ',' + showPart : '') };
+  }
+  document.getElementById('copy').addEventListener('click', function () {
+    var txt = buildCode().text;
+    var done = function () { toast('הקוד הועתק. מדביקים בתוך hosts.json (hosts / shows)'); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { window.prompt('העתיקו את הקוד:', txt); });
     else window.prompt('העתיקו את הקוד:', txt);
+  });
+  document.getElementById('send').addEventListener('click', function () {
+    var b = buildCode();
+    var body = 'שלום, אני רוצה להוסיף שדרן/ית לאתר.\n\nהקוד להדבקה ב-hosts.json:\n\n' + b.text + '\n';
+    location.href = 'mailto:bguradio2017@gmail.com?subject=' + encodeURIComponent('שדרן/ית חדש/ה באתר: ' + b.name) + '&body=' + encodeURIComponent(body);
   });
 })();

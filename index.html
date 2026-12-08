@@ -28,27 +28,12 @@
         <button id="libBtn" class="btn small primary" type="button">תוכניות קודמות</button>
       </div>
     </header>
-
-    <footer class="player" aria-label="נגן">
-      <button id="play" class="btn primary" type="button" aria-label="הפעלה">▶</button>
-      <div class="np">
-        <div id="hostTag" class="host-tag">באולפן: דוד בן־גוריון</div>
-        <div class="marq"><span id="np">רדיו בן־גוריון · באר שבע · לחצו להאזנה</span></div>
-      </div>
-      <button id="liveBack" class="btn small" type="button" hidden>לשידור חי</button>
-      <label class="vol"><span class="sr">עוצמה</span><input id="vol" type="range" min="0" max="100" value="80"></label>
-    </footer>
   </div>
 
-  <!-- רצועת הנגן הדחוסה שמופיעה כשהאולפן מתכנס -->
+  <!-- סרגל עליון בארכיון -->
   <div id="strip">
-    <button id="playMini" class="btn small primary" type="button" aria-label="הפעלה">▶</button>
-    <canvas id="mini" width="96" height="12" aria-hidden="true"></canvas>
-    <div class="np mini-np">
-      <div class="marq"><span id="npMini">רדיו בן־גוריון</span></div>
-    </div>
-    <button id="liveBackMini" class="btn small" type="button" hidden>שידור חי</button>
-    <button id="studioBtn" class="btn small" type="button">חזרה לאולפן</button>
+    <h1 class="px strip-title">BGU RADIO</h1>
+    <button id="studioBtn" class="btn small primary" type="button">חזרה לאולפן</button>
   </div>
 </div>
 
@@ -69,6 +54,17 @@
     <button id="more" class="btn" type="button" hidden>עוד פרקים</button>
   </div>
 </main>
+
+<!-- פס שידור תחתון: קבוע באולפן ובארכיון -->
+<footer class="player" id="player" aria-label="נגן">
+  <button id="play" class="btn primary" type="button" aria-label="הפעלה">▶</button>
+  <div class="np">
+    <div id="hostTag" class="host-tag">באולפן: דוד בן־גוריון</div>
+    <div class="marq"><span id="np">רדיו בן־גוריון · באר שבע · לחצו להאזנה</span></div>
+  </div>
+  <button id="liveBack" class="btn small" type="button" hidden>לשידור חי</button>
+  <label class="vol"><span class="sr">עוצמה</span><input id="vol" type="range" min="0" max="100" value="80"></label>
+</footer>
 
 <button id="toTop" class="btn primary" type="button" aria-label="חזרה לראש הדף" hidden>▲ למעלה</button>
 

@@ -49,7 +49,7 @@
   // הדמות היא 16x22 "פיקסלי דמות". k = כמה פיקסלים אמיתיים לכל פיקסל דמות
   function drawHost(c, cfgIn, x, y, k, speaking, t) {
     var cfg = normalize(cfgIn);
-    var bob = speaking ? Math.round(Math.sin(t * 9) * 0.6) : 0;
+    var bob = speaking && Math.sin(t * 1.3) > 0.82 ? 1 : 0;   // הנהון עדין וחלקי, לא קפיצות
     var oy = y + bob * k;
     function P(a, b, w, h, col) {
       c.fillStyle = col;

@@ -80,36 +80,37 @@ button, input, select { font: inherit; color: inherit; }
   padding: 6px 10px; font-weight: 700; font-size: .8rem; white-space: nowrap; font-family: 'Press Start 2P', monospace; font-size: .55rem; line-height: 1.4;
 }
 
-/* פס שידור תחתון, ישר, לכל רוחב המסך */
+/* פס שידור תחתון, קבוע בכל המסכים (אולפן וארכיון) */
 .player {
-  margin: 0; width: 100%; border-radius: 0;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; margin: 0; width: 100%; border-radius: 0;
   background: linear-gradient(#41454d, #24272c); border-top: 2px solid #8a9099; box-shadow: 0 -2px 0 #000;
-  padding: 8px 14px; display: flex; align-items: center; gap: 12px;
+  padding: 8px 14px calc(8px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px;
 }
 .player > .btn.primary { width: 52px; height: 42px; font-size: 1.05rem; flex: none; }
 .np { flex: 1; min-width: 0; background: #000; border: 2px solid; border-color: #000 #666 #666 #000; padding: 5px 9px; }
 .host-tag { font-size: .68rem; color: var(--gold); font-weight: 700; margin-bottom: 3px; }
 .marq { overflow: hidden; white-space: nowrap; direction: ltr; }
 .marq span {
-  display: inline-block; font-weight: 700; font-size: .9rem; unicode-bidi: plaintext; color: var(--lcd);
-  font-family: 'Press Start 2P', monospace; font-size: .72rem; animation: marquee 18s linear infinite;
+  display: inline-block; font-weight: 700; color: var(--lcd); direction: rtl; unicode-bidi: isolate;
+  font-family: 'Rubik', system-ui, sans-serif; font-size: .95rem; letter-spacing: .01em;
+  text-shadow: 0 0 5px rgba(77,255,124,.4); animation: marquee 18s linear infinite;
 }
+.marq span bdi { unicode-bidi: isolate; }
 @keyframes marquee { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
 .vol input { width: 90px; accent-color: var(--accent); }
 
-/* ---------- רצועה עליונה (מצב ארכיון) ---------- */
+/* ---------- סרגל עליון (מצב ארכיון) ---------- */
 #strip {
-  position: absolute; inset: 0; display: none; align-items: center; gap: 10px;
+  position: absolute; inset: 0; display: none; align-items: center; justify-content: space-between; gap: 10px;
   padding: 0 12px; background: linear-gradient(#41454d, #24272c); border-bottom: 2px solid #000;
 }
-#mini { width: 120px; height: 30px; flex: none; image-rendering: pixelated; border: 2px solid #000; }
-.mini-np { display: flex; align-items: center; }
+.strip-title { font-size: .85rem; color: var(--lcd); text-shadow: 0 0 6px rgba(77,255,124,.55); }
 body.lib #stage { height: 56px; }
 body.lib #scene, body.lib .hud { opacity: 0; pointer-events: none; }
 body.lib #strip { display: flex; }
 
 /* ---------- ארכיון ---------- */
-#library { background: var(--panel); min-height: calc(100vh - 56px); padding: 24px 16px 96px; }
+#library { background: var(--panel); min-height: calc(100vh - 56px); padding: 24px 16px 120px; }
 .wrap { max-width: 1000px; margin: 0 auto; }
 #library h2 { font-size: 1.05rem; color: var(--gold); margin-bottom: 18px; line-height: 1.6; }
 .filters { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -124,15 +125,16 @@ body.lib #strip { display: flex; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
 .card {
   background: var(--panel2); border: 2px solid; border-color: #555b63 #000 #000 #555b63; box-shadow: 3px 3px 0 #000;
-  display: flex; flex-direction: column; overflow: hidden;
+  display: flex; flex-direction: column; overflow: hidden; position: relative;
 }
+.card .badge { position: absolute; top: 8px; inset-inline-start: 8px; width: 36px; height: 45px; image-rendering: pixelated; border: 2px solid #000; box-shadow: 2px 2px 0 #000; }
 .card img { width: 100%; aspect-ratio: 1; object-fit: cover; background: #15171a; display: block; image-rendering: auto; }
 .card .body { padding: 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .card .t { font-weight: 800; font-size: 1rem; line-height: 1.3; }
 .card .m { color: var(--muted); font-size: .8rem; }
 .card .row { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
 #more { display: flex; margin: 24px auto 0; }
-#toTop { position: fixed; bottom: 18px; inset-inline-start: 18px; z-index: 60; }
+#toTop { position: fixed; bottom: 92px; inset-inline-start: 18px; z-index: 60; }
 
 /* ---------- עמוד שדרן/ית ---------- */
 .host-page { background: var(--panel); min-height: 100vh; padding: 20px 16px 60px; }
@@ -160,8 +162,8 @@ body.lib #strip { display: flex; }
   .btn.small { padding: 8px 9px; font-size: .78rem; }
   .vol { display: none; }
   .player { padding: 8px 10px; }
-  #mini { display: none; }
-  #strip { gap: 8px; padding: 0 8px; }
+  #strip { padding: 0 8px; }
+  .marq span { font-size: .85rem; }
   #library { padding: 18px 12px 96px; }
   .grid { grid-template-columns: 1fr 1fr; gap: 12px; }
   .card .t { font-size: .9rem; }
