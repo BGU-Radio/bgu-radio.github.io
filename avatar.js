@@ -77,7 +77,7 @@
       P(6, 12, 4, 1, skinD);
     }
     // זרועות
-    var hand = speaking ? ((Math.floor(t * 6) % 2) ? 0 : 1) : 0;
+    var hand = speaking ? ((Math.floor(t * 1.5) % 2) ? 0 : 1) : 0;
     P(1, 13, 2, 7, sh); P(13, 13, 2, 7, sh);
     P(1, 20 - hand, 2, 2, skin); P(13, 20 + hand, 2, 2, skin);
 
@@ -116,7 +116,7 @@
     P(5, 5, 3, 1, brow); P(9, 5, 3, 1, brow);
     P(6, 6, 1, 1, ink); P(10, 6, 1, 1, ink);
     P(8, 7, 1, 2, skinD);
-    var open = speaking && (Math.floor(t * 8) % 2 === 0);
+    var open = speaking && (Math.sin(t * 2.3) + Math.sin(t * 3.7) > 0.9);
     P(7, 9, 3, open ? 2 : 1, '#8c3b4a');
 
     // משקפיים

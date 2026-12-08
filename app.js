@@ -205,7 +205,7 @@
     if (playing) stopLive(); else playLive();
   }
   $('play').addEventListener('click', togglePlay);
-  function backToLive() { stopEpisode(true); playLive(); }
+  function backToLive() { stopEpisode(true); closeLib(true); playLive(); }
   $('liveBack').addEventListener('click', backToLive);
 
   $('vol').addEventListener('input', function () { var v = this.value / 100; audio.volume = v; epAudio.volume = v; });
@@ -388,24 +388,25 @@
       R(cx, cy, 22, 3, cloudCol); R(cx + 4, cy - 2, 12, 2, cloudCol); R(cx + 14, cy - 3, 6, 1, cloudCol);
     }
 
-    // הרי הערבה = ויזואלייזר LED: עמודות של בלוקים, מגובה בצורת רכסי הרים
-    var dark = (1 - sky.light) * 0.32;
-    LAYERS.slice(0, 2).forEach(function (L, li) {
-      var front = li === 1, bw = 4, nb = Math.floor(w / (bw + 1));
-      var sc = front ? 1.0 : 0.78, dim = front ? 0 : 0.28;
-      for (var bi = 0; bi < nb; bi++) {
-        var xr = (bi + 0.5) / nb, idx = Math.min(N - 1, Math.floor((front ? xr : 1 - xr) * (N - 1)));
+    // הרי הערבה בשכבות. הגובה מגיב כמו עמודות אקולייזר: כל פס תדר מזיז קטע רכס משלו, בצעדים
+    var BW = 5;
+    LAYERS.forEach(function (L, li) {
+      var base = mix(NIGHTC[li], DAYC[li], sky.light);
+      var col = mix(base, WARMC[li], sky.warm * 0.55);
+      var hi = mix(col, '#ffffff', 0.18), lo = mix(col, '#000000', 0.22);
+      for (var xx = 0; xx < w; xx++) {
+        var xr = xx / w, band = Math.floor(xx / BW), nb = Math.ceil(w / BW), idx;
+        var br = (band + 0.5) / nb;
+        if (L.map === 'sym') idx = Math.min(N - 1, Math.floor(Math.abs(br - 0.5) * 2 * (N * 0.8)));
+        else if (L.map === 'rev') idx = Math.min(N - 1, Math.floor((1 - br) * (N - 1)));
+        else idx = Math.min(N - 1, Math.floor(br * (N - 1)));
         var amp = spec[idx];
-        var hh = h * sc * Math.min(0.97, ridge(xr, L.seed) * 1.45 * (0.86 + amp * 0.24));
-        var segs = Math.floor(hh / 4), bx = x + bi * (bw + 1);
-        for (var sg = 0; sg < segs; sg++) {
-          var r = sg / Math.max(8, Math.floor(h / 4));
-          var col = r < 0.55 ? mix('#c9461a', '#ff9a3c', r / 0.55) : mix('#ff9a3c', '#ff4d6d', Math.min(1, (r - 0.55) / 0.4));
-          col = mix(col, '#000000', Math.min(0.8, dark + dim));
-          var sy = y + h - (sg + 1) * 4;
-          R(bx, sy, bw, 3, col);
-          R(bx, sy, bw, 1, mix(col, '#ffffff', 0.2));
-        }
+        var hh = h * L.scale * ridge(xr, L.seed) * (0.74 + amp * 0.42);
+        hh = Math.floor(hh / 3) * 3;                    // צעדים של 3 פיקסלים, כמו קוביות
+        var top = y + h - hh;
+        R(x + xx, top, 1, hh, col);
+        R(x + xx, top, 1, 1, hi);
+        if (hh > 8) { R(x + xx, top + 6, 1, 1, lo); if (hh > 16) R(x + xx, top + 13, 1, 1, lo); if (hh > 26) R(x + xx, top + 21, 1, 1, lo); }
       }
     });
     c.restore();
@@ -523,13 +524,13 @@
       R(px + L[0] * s / 2 - 1, base + L[1] * s / 2 - 1, 3, 3, L[2]);
     });
   }
-  function prideFlag(px, py, s, t, dir) {   // דגל גאווה תקוע בעציץ
+  function prideFlag(px, py, s, t) {   // דגל גאווה קטן תקוע בצמח
     var base = py - 6 * s, top = base - 13 * s;
-    R(px + 1, top, 1, base - top, '#d8c8a0');
-    var cols = ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787'], fw = 14, fh = 2;
-    for (var cx2 = 0; cx2 < fw; cx2++) {
-      var wob = Math.round(Math.sin(t * 3.2 + cx2 * 0.55) * (cx2 / fw) * 1.4);
-      for (var r = 0; r < 6; r++) R(dir < 0 ? px - cx2 : px + 3 + cx2, top + r * fh + wob, 1, fh, cols[r]);
+    R(px, top, 1, base - top - 4, '#d8c8a0');
+    var cols = ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787'];
+    for (var cx2 = 0; cx2 < 7; cx2++) {
+      var wob = Math.round(Math.sin(t * 3.2 + cx2 * 0.7) * (cx2 / 7) * 1);
+      for (var r = 0; r < 6; r++) R(px + 1 + cx2, top + r + wob, 1, 1, cols[r]);
     }
   }
   function record(cx, cy, r, label, t) {   // תקליט תלוי על הקיר: עטיפה צבעונית עם הוויניל שמציץ ממנה
@@ -584,16 +585,12 @@
   }
 
   function drawDesktop(t, sky) {
-    var wx = Math.round(W * 0.2), ww = Math.round(W * 0.6), wy = Math.round(H * 0.22), wh = Math.round(H * 0.34);
-    var deskTop = Math.round(H * 0.62);
-    var k = H >= 330 ? 3 : 2;
-    var cx = Math.round(W / 2);
+    var wx = Math.round(W * 0.22), ww = Math.round(W * 0.56), wy = Math.round(H * 0.17), wh = Math.round(H * 0.38);
+    var deskTop = Math.round(H * 0.6), k = 3, cx = Math.round(W / 2);
 
-    // קיר אולפן: אפור-פחם, תקרת פאנלים, קצף אקוסטי
     var wall = mix('#1a1d21', '#3a4249', sky.light * 0.6);
     R(0, 0, W, H, wall);
-    ceiling(W, 7);
-    R(0, deskTop - 10, W, 10, mix(wall, '#000000', 0.35));
+    R(0, deskTop - 8, W, 8, mix(wall, '#000000', 0.35));
 
     // חלון הזכוכית לחדר ההקלטה
     windowScene(wx, wy, ww, wh, t, sky);
@@ -603,84 +600,75 @@
     R(wx - 4, wy - 4, ww + 8, 1, '#5a6068'); R(wx - 7, wy + wh + 4, ww + 14, 3, '#8a919b');
     c.globalAlpha = 0.07; R(wx + 4, wy, 10, wh, '#ffffff'); R(wx + 18, wy, 4, wh, '#ffffff'); c.globalAlpha = 1;
 
-    // שלט ON AIR (תמיד פועל)
-    onAirSign(cx, 10, t);
-
-    // קצף אקוסטי, תקליטים תלויים וארון ציוד
-    var xl0 = Math.round(W * 0.03), aw = wx - 14 - xl0;
-    var recY = deskTop - 24 - 6 - 8;
-    var fhgt = Math.max(8, Math.floor((recY - 10 - (wy - 4) - 8) / 8) * 8);
-    foam(xl0, wy - 4, aw, fhgt, false);
-    var RC = ['#ff8a1f', '#f4e3c1', '#2a9d8f', '#e9c46a', '#c8553d', '#7fb7a4'];
-    var nrec = Math.max(2, Math.min(3, Math.floor(aw / 17)));
-    for (var ri = 0; ri < nrec; ri++) record(xl0 + Math.round(aw * (ri + 0.5) / nrec) - 6, recY, 6, RC[ri % 6], t);
-    var rx = wx + ww + 14, rw = W - rx - Math.round(W * 0.03);
-    if (rw > 30) {
-      foam(rx, wy - 4, rw, Math.floor((deskTop - wy - 6) / 8) * 8, true);
-      rack(rx + Math.round(rw * 0.62), deskTop - 46, t);
-    }
+    onAirSign(cx, 5, t);
 
     // רמקולים
+    var spW = 22, spH = 28, spL = Math.round(W * 0.06), spR = W - spL - spW, spTop = deskTop - spH + 4;
     function speaker(sxp) {
-      var sw = 22, sh = 30, sy2 = deskTop - sh + 6;
-      R(sxp - 1, sy2 - 1, sw + 2, sh + 2, '#000'); R(sxp, sy2, sw, sh, '#23262b');
-      R(sxp + sw / 2 - 2, sy2 + 5, 4, 4, '#3d424b');
+      R(sxp - 1, spTop - 1, spW + 2, spH + 2, '#000'); R(sxp, spTop, spW, spH, '#23262b');
+      R(sxp + spW / 2 - 2, spTop + 4, 4, 4, '#3d424b');
       var rr = Math.round(5 + bass * 3);
       for (var dy = -rr; dy <= rr; dy++) for (var dx = -rr; dx <= rr; dx++) {
         var d = Math.sqrt(dx * dx + dy * dy);
-        if (d <= rr) R(sxp + sw / 2 + dx, sy2 + 19 + dy, 1, 1, d < rr * 0.35 ? '#8a919b' : (Math.floor(d) % 2 ? '#3d424b' : '#2d3138'));
+        if (d <= rr) R(sxp + spW / 2 + dx, spTop + 18 + dy, 1, 1, d < rr * 0.35 ? '#8a919b' : (Math.floor(d) % 2 ? '#3d424b' : '#2d3138'));
       }
     }
-    var spL = Math.round(W * 0.07), spR = W - Math.round(W * 0.07) - 22;
-    speaker(spL); speaker(spR);
 
-    // כיסא
+    // צד שמאל: קצף אקוסטי ותקליטים. צד ימין: קצף ומסך ספקטרום
+    var xl0 = Math.round(W * 0.03), aw = wx - 12 - xl0;
+    var recY = spTop - 22 - 8;
+    var fhgt = Math.max(8, Math.floor((recY - 10 - (wy - 4)) / 8) * 8);
+    foam(xl0, wy - 4, aw, fhgt, false);
+    var RC = ['#ff8a1f', '#f4e3c1', '#2a9d8f'];
+    var nrec = Math.max(2, Math.min(3, Math.floor(aw / 17)));
+    for (var ri = 0; ri < nrec; ri++) record(xl0 + Math.round(aw * (ri + 0.5) / nrec) - 5, recY, 6, RC[ri % 3], t);
+    var rx = wx + ww + 12, rw = W - rx - Math.round(W * 0.03);
+    foam(rx, wy - 4, rw, fhgt, true);
+    var dw = Math.floor(rw * 0.8), dh = 16;
+    R(rx + Math.round((rw - dw) / 2) - 2, recY - 10, dw + 4, dh + 4, '#2a2e34');
+    ledBars(rx + Math.round((rw - dw) / 2), recY - 8, dw, dh, t, 2);
+
+    speaker(spL); speaker(spR);
+    // צמחים על הרמקולים, דגל גאווה קטן בימני
+    plant(spL + spW / 2, spTop, 1);
+    plant(spR + spW / 2, spTop, 1); prideFlag(spR + spW / 2 + 3, spTop, 1, t);
+
+    // כיסא ושדרן/ית
     R(cx - 19, deskTop - 20 * k + 4, 38, 20 * k, '#000');
     R(cx - 18, deskTop - 20 * k + 5, 36, 20 * k - 1, '#2d3138');
     R(cx - 12, deskTop - 20 * k - 2, 24, 7, '#000'); R(cx - 11, deskTop - 20 * k - 1, 22, 6, '#3d424b');
-
-    // שדרן/ית: תמיד פונים אלינו
     Av.draw(c, currentHostCfg(), cx - 8 * k, deskTop - 19 * k, k, true, t);
 
-    floorAndDesk(deskTop, t);
+    // שולחן הקונסולה, מגיע עד תחתית המסך
+    R(0, deskTop, W, H - deskTop, '#343940'); R(0, deskTop, W, 2, '#6a717b'); R(0, deskTop + 12, W, 1, '#23262b');
+    R(0, deskTop + 13, W, 2, '#ff8a1f');
 
-    // פטפון על השולחן (ימין) + חתול
+    // פטפון
     var tx = spR - 44, ty = deskTop - 2;
     R(tx - 1, ty - 1, 34, 6, '#000'); R(tx, ty, 32, 5, '#6d747f'); R(tx, ty, 32, 1, '#9aa3ad');
     disc(tx + 12, ty - 1, 7, '#ff8a1f', t * 2.4);
-    
 
     // מיקסרים
-    var mw = Math.round(Math.min(W * 0.2, 128)), my = deskTop + 3, mh = 21;
+    var botPad = Math.ceil(104 / SC);
+    var mw = Math.round(Math.min(W * 0.2, 128)), my = deskTop + 14, mh = Math.max(24, Math.min(40, H - botPad - my));
     mixer(cx - 26 - mw, my, mw, mh, 6, 0, t, false);
     mixer(cx + 26, my, mw, mh, 4, 3, t, false);
 
-    // מיקרופון על זרוע
-    R(cx + 21, deskTop + 8, 8, 3, '#111');
-    R(cx + 24, deskTop - 18, 2, 27, '#222');
-    line(cx + 25, deskTop - 18, cx + 17, deskTop - 26, '#222'); line(cx + 26, deskTop - 18, cx + 18, deskTop - 26, '#111');
-    R(cx + 12, deskTop - 34, 7, 10, '#000'); R(cx + 13, deskTop - 33, 5, 8, '#6c757d'); R(cx + 13, deskTop - 33, 5, 2, '#adb5bd');
-    popFilter(cx + 9, deskTop - 29);
-
-    // צמחים: קטן על השולחן, וגדולים על הרצפה, עם דגל גאווה בימני
-    plant(spL + 36, deskTop + 1, 1);
-    var fl = H - Math.ceil(70 / SC);
-    plant(18, fl, 2);
-    cat(40, fl + 2, t);
-    plant(W - 20, fl, 2); prideFlag(W - 20, fl, 2, t, -1);
-
-    // ספל
-    R(spR - 22, deskTop + 2, 7, 7, '#f4e3c1'); R(spR - 15, deskTop + 4, 2, 3, '#f4e3c1'); R(spR - 21, deskTop + 3, 5, 2, '#6f4e37');
+    // מיקרופון נמוך על זרוע: לא מסתיר את הפנים
+    R(cx + 36, deskTop + 8, 8, 3, '#111');
+    R(cx + 39, deskTop - 6, 2, 15, '#222');
+    line(cx + 40, deskTop - 6, cx + 31, deskTop - 11, '#222');
+    R(cx + 25, deskTop - 17, 7, 10, '#000'); R(cx + 26, deskTop - 16, 5, 8, '#6c757d'); R(cx + 26, deskTop - 16, 5, 2, '#adb5bd');
+    popFilter(cx + 22, deskTop - 12);
   }
 
   /* ======================= סצנת טלפון: חלון + שדרן/ית + מיקסר ======================= */
   function drawMobile(t, sky) {
     var wall = mix('#1a1d21', '#3a4249', sky.light * 0.6);
     R(0, 0, W, H, wall);
-    var topPad = 26, botPad = Math.ceil(78 / SC);
-    ceiling(W, 8);
-    onAirSign(Math.round(W / 2), 10, t);
-    var wx = 4, ww = W - 8, wy = topPad + 6, wh = Math.round(H * 0.26);
+    var topPad = 22, botPad = Math.ceil(104 / SC);
+    onAirSign(Math.round(W / 2), 5, t);
+    var wx = 4, ww = W - 8, wy = topPad + 6, wh = Math.round(H * 0.25);
     windowScene(wx, wy, ww, wh, t, sky);
     var fr = '#14161a';
     R(wx - 3, wy - 3, ww + 6, 3, fr); R(wx - 3, wy + wh, ww + 6, 3, fr); R(wx - 3, wy, 3, wh, fr); R(wx + ww, wy, 3, wh, fr);
@@ -695,7 +683,7 @@
     var fy = wy + wh + 12, fh = deskTop - fy - 4, fw = cx - 9 * k - 8;
     if (fh > 12 && fw > 12) { foam(3, fy, fw - 3, fh, false); foam(W - fw, fy, fw - 3, fh, true); }
     // צמחים משני צידי השולחן, דגל גאווה בימני
-    plant(12, deskTop + 2, 2); plant(W - 12, deskTop + 2, 2); prideFlag(W - 12, deskTop + 2, 2, t, -1);
+    plant(12, deskTop + 2, 2); plant(W - 12, deskTop + 2, 2); prideFlag(W - 12 + 2, deskTop + 2, 2, t);
     // כיסא + שדרן/ית
     R(cx - 9 * k, deskTop - 14 * k, 18 * k, 14 * k + 4, '#000');
     R(cx - 9 * k + 1, deskTop - 14 * k + 1, 18 * k - 2, 14 * k + 3, '#2d3138');
@@ -716,7 +704,7 @@
     var sw = stage.clientWidth, sh = stage.clientHeight;
     if (sh < 200) return false;   // במצב רצועה לא מציירים את הסצנה
     isMobile = sw < 760 || sh > sw * 1.05;
-    SC = isMobile ? Math.max(2, Math.round(sw / 125)) : Math.max(2, Math.round(sh / 200));
+    SC = isMobile ? Math.max(2, Math.round(sw / 125)) : Math.max(3, Math.round(sh / 165));
     var nw = Math.ceil(sw / SC), nh = Math.ceil(sh / SC);
     if (nw !== W || nh !== H) { W = nw; H = nh; canvas.width = W; canvas.height = H; }
     lastSW = sw; lastSH = sh;

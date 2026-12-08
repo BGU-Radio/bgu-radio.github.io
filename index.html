@@ -20,13 +20,13 @@
 </div>
 
 <!-- כפתורים צפים -->
-<button id="libBtn" class="btn float primary" type="button">תוכניות קודמות</button>
+<button id="libBtn" class="btn float primary" type="button">ארכיון</button>
 <button id="studioBtn" class="btn float primary" type="button">חזרה לאולפן</button>
 
 <!-- ============ תוכניות קודמות ============ -->
 <main id="library" hidden>
   <div class="wrap">
-    <h2 class="px">תוכניות קודמות</h2>
+    <h2 class="px">ארכיון התוכניות</h2>
     <div class="filters">
       <label class="field grow"><span class="sr">חיפוש</span>
         <input id="q" type="search" placeholder="חיפוש לפי שם תוכנית, פרק או שדרן/ית" autocomplete="off"></label>
@@ -43,13 +43,13 @@
 
 <!-- פס שידור תחתון: קבוע באולפן ובארכיון -->
 <footer class="player" id="player" aria-label="נגן">
-  <button id="play" class="btn primary" type="button" aria-label="הפעלה">▶</button>
-  <div class="np">
+  <div class="np"><div class="marq"><span id="np">רדיו בן־גוריון · באר שבע · לחצו להאזנה</span></div></div>
+  <div class="ctl">
+    <button id="play" class="btn primary" type="button" aria-label="הפעלה">▶</button>
     <div id="hostTag" class="host-tag">באולפן: דוד בן־גוריון</div>
-    <div class="marq"><span id="np">רדיו בן־גוריון · באר שבע · לחצו להאזנה</span></div>
+    <button id="liveBack" class="btn small" type="button" hidden>לשידור חי</button>
+    <label class="vol"><span class="sr">עוצמה</span><input id="vol" type="range" min="0" max="100" value="80"></label>
   </div>
-  <button id="liveBack" class="btn small" type="button" hidden>לשידור חי</button>
-  <label class="vol"><span class="sr">עוצמה</span><input id="vol" type="range" min="0" max="100" value="80"></label>
 </footer>
 
 <button id="toTop" class="btn primary" type="button" aria-label="חזרה לראש הדף" hidden>▲ למעלה</button>
