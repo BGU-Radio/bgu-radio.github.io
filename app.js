@@ -124,7 +124,7 @@
     var label = playing ? 'השהיה' : 'הפעלה';
     $('play').setAttribute('aria-label', label);
     var backVisible = mode === 'episode';
-    $('liveBack').hidden = !backVisible;
+    $('liveBack').classList.toggle('on', mode === 'live' && playing);
   }
 
   /* ======================= שמע: שידור חי ======================= */
@@ -205,7 +205,7 @@
     if (playing) stopLive(); else playLive();
   }
   $('play').addEventListener('click', togglePlay);
-  function backToLive() { stopEpisode(true); closeLib(true); playLive(); }
+  function backToLive() { var already = mode === 'live' && playing; closeLib(true); if (!already) playLive(); }
   $('liveBack').addEventListener('click', backToLive);
 
   $('vol').addEventListener('input', function () { var v = this.value / 100; audio.volume = v; epAudio.volume = v; });
@@ -312,7 +312,7 @@
   function R(x, y, w, h, col) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
 
   var FONT = {
-    A: '010101111101101', I: '111010010010111', N: '101111111111101', O: '111101101101111', R: '110101110101101'
+    A: '010101111101101', B: '110101110101110', D: '110101101101110', G: '011100101101011', U: '101101101101111', I: '111010010010111', N: '101111111111101', O: '111101101101111', R: '110101110101101'
   };
   function text(str, x, y, col, k) {
     k = k || 1;
@@ -535,6 +535,49 @@
       }
     }
   }
+  function shelf(x, y, w) {   // מדף עץ עם תומכים
+    R(x - 1, y - 1, w + 2, 5, '#0d0e10');
+    R(x, y, w, 3, '#a8683a'); R(x, y, w, 1, '#d49a64'); R(x, y + 2, w, 1, '#6b3f1f');
+    R(x + 3, y + 3, 2, 4, '#6b3f1f'); R(x + w - 5, y + 3, 2, 4, '#6b3f1f');
+  }
+  function standRecord(x, shelfY, col, t) {   // תקליט עומד על מדף: הוויניל מציץ מהעטיפה
+    disc(x + 10, shelfY - 7, 5, '#ff8a1f', t * 0.6);
+    R(x - 1, shelfY - 14, 14, 14, '#0d0e10'); R(x, shelfY - 13, 12, 12, col);
+    R(x, shelfY - 13, 12, 2, mix(col, '#ffffff', 0.35)); R(x + 2, shelfY - 5, 8, 2, mix(col, '#000000', 0.45));
+  }
+  function plant(px, py, s) {   // צמח עציץ רגיל
+    R(px - 3 * s, py - 4 * s, 6 * s, 4 * s, '#b5502a'); R(px - 3 * s, py - 4 * s, 6 * s, s, '#d9743f'); R(px - 4 * s, py - 5 * s, 8 * s, s, '#d9743f');
+    var base = py - 5 * s;
+    [[-12, -14, '#2a9d8f'], [-7, -19, '#1f7a6f'], [-2, -22, '#3fbf8a'], [3, -21, '#2a9d8f'], [8, -17, '#1f7a6f'], [12, -11, '#3fbf8a']].forEach(function (L) {
+      line(px, base, px + L[0] * s / 2, base + L[1] * s / 2, L[2]);
+      line(px + 1, base, px + 1 + L[0] * s / 2, base + L[1] * s / 2, L[2]);
+      R(px + L[0] * s / 2 - 2, base + L[1] * s / 2 - 1, 5, 4, L[2]);
+      R(px + L[0] * s / 2 - 1, base + L[1] * s / 2 - 1, 2, 1, mix(L[2], '#ffffff', 0.3));
+    });
+    return base;
+  }
+  function flagIL(px, py, t) {   // דגל ישראל קטן
+    R(px, py - 8, 1, 8, '#d8c8a0');
+    for (var i = 0; i < 7; i++) {
+      var wob = Math.round(Math.sin(t * 3 + i * 0.7) * (i / 7));
+      for (var r = 0; r < 5; r++) R(px + 1 + i, py - 8 + r + wob, 1, 1, (r === 0 || r === 4) ? '#0038b8' : '#ffffff');
+      if (i === 3) R(px + 1 + i, py - 6 + wob, 1, 1, '#0038b8');
+    }
+  }
+  function ledSign(x, y, w, t) {   // שלט LED של BGU RADIO
+    var kb = w >= 44 ? 3 : 2, kr = kb - 1, h = 5 * kb + 5 * kr + 10;
+    R(x - 1, y - 1, w + 2, h + 2, '#0d0e10'); R(x, y, w, h, '#0b0c0e');
+    var glow = 0.85 + 0.15 * Math.sin(t * 2.1), col = mix('#c9610f', '#ffb04a', glow);
+    var bw = (3 * 4 - 1) * kb, rw = (5 * 4 - 1) * kr;
+    c.globalAlpha = 0.18; R(x + Math.round((w - bw) / 2) - 1, y + 4, bw + 2, 5 * kb + 2, '#ff8a1f'); R(x + Math.round((w - rw) / 2) - 1, y + 7 + 5 * kb, rw + 2, 5 * kr + 2, '#ff8a1f'); c.globalAlpha = 1;
+    text('BGU', x + Math.round((w - bw) / 2), y + 5, col, kb);
+    text('RADIO', x + Math.round((w - rw) / 2), y + 8 + 5 * kb, col, kr);
+    c.globalAlpha = 0.4;   // רשת נקודות LED
+    for (var gx = 1; gx < w; gx += 2) R(x + gx, y, 1, h, '#000000');
+    for (var gy = 1; gy < h; gy += 2) R(x, y + gy, w, 1, '#000000');
+    c.globalAlpha = 1;
+    return h;
+  }
   function flagAt(px, py, t) {   // דגל גאווה קטן תקוע בצמח
     R(px, py - 9, 1, 9, '#d8c8a0');
     var cols = ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787'];
@@ -624,24 +667,22 @@
       }
     }
 
-    // קירות סימטריים: קצף ותקליטים משני הצדדים
+    // קירות סימטריים: משמאל מדפי עץ עם צמח, מימין שלט LED ומדף
     var xl0 = Math.round(W * 0.03), aw = wx - 12 - xl0, rx = wx + ww + 12;
-    var recY = spTop - 8 - 8;
-    var fhgt = Math.max(8, Math.floor((recY - 10 - (wy - 4)) / 8) * 8);
-    foam(xl0, wy - 4, aw, fhgt, false);
-    foam(rx, wy - 4, aw, fhgt, false);
-    var RC = ['#ff8a1f', '#f4e3c1'];
-    for (var ri = 0; ri < 2; ri++) {
-      var rcx = Math.round(aw * (ri + 0.5) / 2) - 5;
-      record(xl0 + rcx, recY, 6, RC[ri], t);
-      record(rx + rcx, recY, 6, RC[1 - ri], t);
-    }
+    var shLow = spTop - 6, shUp = shLow - 34;
+    shelf(xl0, shUp, aw); shelf(xl0, shLow, aw);
+    standRecord(xl0 + 4, shUp, '#ff8a1f', t); standRecord(xl0 + 22, shUp, '#f4e3c1', t);
+    var pbase = plant(xl0 + Math.round(aw * 0.5), shLow, 2);
+    flagIL(xl0 + Math.round(aw * 0.5) - 14, pbase - 8, t);
+    flagAt(xl0 + Math.round(aw * 0.5) + 10, pbase - 6, t);
+    ledSign(rx, wy - 2, aw, t);
+    shelf(rx, shLow, aw);
+    standRecord(rx + 4, shLow, '#2a9d8f', t); standRecord(rx + 22, shLow, '#e9c46a', t);
     speaker(spL); speaker(spR);
 
-    // צמחים מטפסים משני צידי החלון, דגל קטן בימני
+    // צמחים מטפסים משני צידי החלון
     vine(wx - 9, deskTop - 10, wy - 2, 1, t);
     vine(wx + ww + 9, deskTop - 10, wy - 2, -1, t);
-    flagAt(wx + ww + 9, wy + 14, t);
 
     // כיסא ושדרן/ית
     R(cx - 19, deskTop - 20 * k + 4, 38, 20 * k, '#000');
@@ -691,9 +732,13 @@
     var deskTop = wy + wh + 12 + 22 * k - 6 * k;
     deskTop = Math.min(deskTop, H - botPad - 54);
     var cx = Math.round(W / 2);
-    // קצף אקוסטי משני צידי השדרן/ית
+    // מדפי עץ משמאל, שלט LED מימין
     var fy = wy + wh + 12, fh = deskTop - fy - 4, fw = cx - 9 * k - 8;
-    if (fh > 12 && fw > 12) { foam(3, fy, fw - 3, fh, false); foam(W - fw, fy, fw - 3, fh, true); }
+    if (fh > 20 && fw > 22) {
+      shelf(3, fy + fh - 10, fw - 3); standRecord(6, fy + fh - 10, '#ff8a1f', t);
+      if (fh > 44) { shelf(3, fy + 14, fw - 3); standRecord(6, fy + 14, '#f4e3c1', t); }
+      ledSign(W - fw, fy, fw - 3, t);
+    }
     // כיסא + שדרן/ית
     R(cx - 9 * k, deskTop - 14 * k, 18 * k, 14 * k + 4, '#000');
     R(cx - 9 * k + 1, deskTop - 14 * k + 1, 18 * k - 2, 14 * k + 3, '#2d3138');
@@ -809,17 +854,18 @@
     $('library').hidden = false;
     window.scrollTo(0, 0);
     loadLibrary();
+    $('libBtn').textContent = 'אולפן';
     if (push) history.pushState({ lib: 1 }, '', '#archive');
   }
   function closeLib(push) {
     document.body.classList.remove('lib');
     $('library').hidden = true;
     $('toTop').hidden = true;
+    $('libBtn').textContent = 'ארכיון';
     window.scrollTo(0, 0);
     if (push && location.hash === '#archive') history.pushState({}, '', location.pathname + location.search);
   }
-  $('libBtn').addEventListener('click', function () { openLib(true); });
-  $('studioBtn').addEventListener('click', function () { closeLib(true); });
+  $('libBtn').addEventListener('click', function () { if (document.body.classList.contains('lib')) closeLib(true); else openLib(true); });
   window.addEventListener('popstate', function () { if (location.hash === '#archive') openLib(false); else closeLib(false); });
   window.addEventListener('scroll', function () { $('toTop').hidden = !document.body.classList.contains('lib') || window.scrollY < 240; }, { passive: true });
   $('toTop').addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
