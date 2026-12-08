@@ -11,16 +11,33 @@
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="app">
 
-<!-- ============ האולפן (מסך מלא) / רצועה עליונה (בארכיון) ============ -->
+<!-- ============ פס עליון: שם התחנה, נגן, מה מתנגן. קבוע באולפן ובארכיון ============ -->
+<header class="top" id="player" aria-label="נגן">
+  <div class="brand">
+    <h1>רדיו בן־גוריון</h1>
+    <p class="brand-sub"><span class="px">BGU RADIO</span> · באר שבע</p>
+  </div>
+  <div class="now">
+    <button id="play" class="btn primary play" type="button" aria-label="הפעלה">▶</button>
+    <div class="now-txt">
+      <p class="live-line"><span class="live-dot" aria-hidden="true"></span><span id="liveState">שידור חי</span><span id="listeners"></span></p>
+      <p class="np" role="status" aria-live="off"><span id="np">לחצו להאזנה</span></p>
+      <p id="hostTag" class="host-tag"></p>
+    </div>
+  </div>
+  <div class="top-act">
+    <button id="liveBack" class="btn small" type="button">לשידור חי</button>
+    <label class="vol"><span class="sr">עוצמה</span><input id="vol" name="volume" type="range" min="0" max="100" value="80"></label>
+    <button id="libBtn" class="btn" type="button" aria-controls="library" aria-expanded="false">ארכיון</button>
+  </div>
+</header>
+
+<!-- ============ האולפן ============ -->
 <div id="stage">
   <canvas id="scene" role="img" aria-label="אולפן הרדיו מצויר בפיקסלים, עם חלון להרי הערבה"></canvas>
-
 </div>
-
-<!-- כפתורים צפים -->
-<button id="libBtn" class="btn float primary" type="button" aria-controls="library" aria-expanded="false">ארכיון</button>
 
 <!-- ============ תוכניות קודמות ============ -->
 <main id="library" hidden>
@@ -39,17 +56,6 @@
     <button id="more" class="btn" type="button" hidden>עוד פרקים</button>
   </div>
 </main>
-
-<!-- פס שידור תחתון: קבוע באולפן ובארכיון -->
-<footer class="player" id="player" aria-label="נגן">
-  <div class="np" role="status" aria-live="off"><div class="marq"><span id="np">רדיו בן־גוריון · באר שבע · לחצו להאזנה</span></div></div>
-  <div class="ctl">
-    <button id="play" class="btn primary" type="button" aria-label="הפעלה">▶</button>
-    <div id="hostTag" class="host-tag">באולפן: דוד בן־גוריון</div>
-    <button id="liveBack" class="btn small" type="button">לשידור חי</button>
-    <label class="vol"><span class="sr">עוצמה</span><input id="vol" name="volume" type="range" min="0" max="100" value="80"></label>
-  </div>
-</footer>
 
 <button id="toTop" class="btn primary" type="button" aria-label="חזרה לראש הדף" hidden>▲ למעלה</button>
 

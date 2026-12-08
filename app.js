@@ -108,17 +108,22 @@
     el.textContent = '';
     if (label) el.appendChild(document.createTextNode(label + (song ? '  ' : '')));
     if (song) { var b = document.createElement('bdi'); b.textContent = song; el.appendChild(b); }   // שיר באנגלית לא מבלבל את סדר המילים בעברית
-    el.style.animationDuration = Math.max(14, Math.round((label.length + song.length) * 0.45)) + 's';
-    el.style.animationName = 'none'; void el.offsetWidth; el.style.animationName = '';
+    el.title = label + (song ? ' ' + song : '');
   }
   function refreshText() {
     var host = currentHost(), show = host.show;
     if (statusMsg) setNp(statusMsg, '');
     else if (mode === 'episode' && epInfo) setNp((playing ? '' : 'II ') + (epInfo.series ? epInfo.series + ' · ' : ''), epInfo.title || '');
     else if (isLiveHost) setNp('בשידור חי' + (show ? ' · ' + show.name : '') + (streamerName ? ' · ' : ''), streamerName);
-    else if (songText) setNp((show ? show.name + ' · ' : '') + (playing ? 'עכשיו מתנגן:' : 'עכשיו בשידור:'), songText);
-    else setNp(playing ? 'משדרים עכשיו · רדיו בן־גוריון' : 'רדיו בן־גוריון · באר שבע · לחצו להאזנה', '');
-    $('hostTag').textContent = 'באולפן: ' + host.name + (show ? ' · ' + show.name : '');
+    else if (songText) setNp(show ? show.name + ' · ' : '', songText);
+    else setNp(playing ? 'משדרים עכשיו' : 'לחצו על ▶ כדי להאזין', '');
+    // הדמות של בן־גוריון היא ברירת המחדל באולפן; לא מציגים אותו כשדרן כשאין שדרן/ית אמיתי/ת
+    var known = host.name !== Av.DEFAULT.name;
+    $('hostTag').textContent = known ? ('באולפן: ' + host.name + (show ? ' · ' + show.name : '')) : (show ? show.name : (playlistName ? 'פלייליסט: ' + playlistName : ''));
+    var live = mode === 'live';
+    $('liveState').textContent = live ? (isLiveHost ? 'שידור חי מהאולפן' : 'שידור חי') : 'פרק מהארכיון';
+    $('listeners').textContent = live && listenerCount != null ? '· ' + (listenerCount === 1 ? 'מאזין/ה אחד/ת' : listenerCount + ' מאזינים') : '';
+    $('player').classList.toggle('is-live', live && playing);
     var icon = playing ? 'II' : '▶';
     $('play').textContent = icon;
     var label = playing ? 'השהיה' : 'הפעלה';
@@ -639,8 +644,8 @@
   }
 
   function drawDesktop(t, sky) {
-    var wx = Math.round(W * 0.22), ww = Math.round(W * 0.56), wy = Math.round(H * 0.17), wh = Math.round(H * 0.38);
-    var deskTop = Math.round(H * 0.6), k = 3, cx = Math.round(W / 2);
+    var wx = Math.round(W * 0.22), ww = Math.round(W * 0.56), wy = Math.round(H * 0.17), wh = Math.round(H * 0.46);
+    var deskTop = Math.round(H * 0.69), k = 3, cx = Math.round(W / 2);
 
     var wall = mix('#1a1d21', '#3a4249', sky.light * 0.6);
     R(0, 0, W, H, wall);
@@ -703,7 +708,7 @@
     });
 
     // שני מיקסרים זהים
-    var botPad = Math.ceil(104 / SC);
+    var botPad = 3;
     var mw = Math.round(Math.min(W * 0.2, 120)), my = deskTop + 14, mh = Math.max(24, Math.min(40, H - botPad - my));
     mixer(cx - 26 - mw, my, mw, mh, 5, 0, t, false);
     mixer(cx + 26, my, mw, mh, 5, 3, t, false);
@@ -720,18 +725,20 @@
   function drawMobile(t, sky) {
     var wall = mix('#1a1d21', '#3a4249', sky.light * 0.6);
     R(0, 0, W, H, wall);
-    var topPad = 22, botPad = Math.ceil(104 / SC);
+    var topPad = 22, botPad = 3;
+    var k = Math.max(2, Math.min(4, Math.floor(W / 36)));
+    var mixH = Math.min(52, Math.round(H * 0.22));
     onAirSign(Math.round(W / 2), 5, t);
-    var wx = 4, ww = W - 8, wy = topPad + 6, wh = Math.round(H * 0.25);
+    var wx = 4, ww = W - 8, wy = topPad + 6;
+    var wh = Math.max(Math.round(H * 0.25), Math.min(Math.round(W * 1.1), H - botPad - mixH - 6 - wy - 12 - 16 * k));
     windowScene(wx, wy, ww, wh, t, sky);
     var fr = '#14161a';
     R(wx - 3, wy - 3, ww + 6, 3, fr); R(wx - 3, wy + wh, ww + 6, 3, fr); R(wx - 3, wy, 3, wh, fr); R(wx + ww, wy, 3, wh, fr);
     R(wx + ww / 2 - 1, wy, 2, wh, fr);
     R(wx - 4, wy + wh + 3, ww + 8, 3, '#8a919b');
 
-    var k = Math.max(2, Math.min(4, Math.floor(W / 36)));
     var deskTop = wy + wh + 12 + 22 * k - 6 * k;
-    deskTop = Math.min(deskTop, H - botPad - 54);
+    deskTop = Math.min(deskTop, H - botPad - 40);
     var cx = Math.round(W / 2);
     // מדפי עץ משמאל, שלט LED מימין
     var fy = wy + wh + 12, fh = deskTop - fy - 4, fw = cx - 9 * k - 8;
@@ -750,7 +757,7 @@
     // שולחן + מיקסר
     R(0, deskTop, W, H - deskTop, '#343940');
     R(0, deskTop, W, 10, '#454b54'); R(0, deskTop, W, 2, '#6a717b'); R(0, deskTop + 10, W, 1, '#ff8a1f');
-    var my = deskTop + 6, mh = Math.max(34, H - my - botPad);
+    var my = deskTop + 6, mh = Math.max(34, Math.min(H - my - botPad, mixH + Math.round(H * 0.1)));
     mixer(4, my, W - 8, mh, 5, 0, t, true);
   }
 
@@ -759,7 +766,7 @@
   function fitCanvas() {
     var sw = stage.clientWidth, sh = stage.clientHeight;
     if (sh < 200) return false;   // במצב רצועה לא מציירים את הסצנה
-    isMobile = sw < 760 || sh > sw * 1.05;
+    isMobile = sh > sw * 0.9;   // סצנת טלפון רק כשהבמה גבוהה מרוחבה
     SC = isMobile ? Math.max(2, Math.round(sw / 125)) : Math.max(3, Math.round(sh / 165));
     var nw = Math.ceil(sw / SC), nh = Math.ceil(sh / SC);
     if (nw !== W || nh !== H) { W = nw; H = nh; canvas.width = W; canvas.height = H; }
