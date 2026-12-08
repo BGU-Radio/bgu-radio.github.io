@@ -73,14 +73,14 @@
   function refreshText() {
     var text;
     if (statusMsg) text = statusMsg;
-    else if (mode === 'episode' && epInfo) text = (playing ? '▶ ' : '⏸ ') + epInfo.title;
+    else if (mode === 'episode' && epInfo) text = (playing ? '' : 'II ') + epInfo.title;
     else if (playing) text = songText ? ('מתנגן: ' + songText) : 'משדרים עכשיו · רדיו בן־גוריון';
     else text = songText ? ('עכשיו בשידור: ' + songText) : 'רדיו בן־גוריון · באר שבע · לחצו להאזנה';
     $('np').textContent = text;
     $('npMini').textContent = text;
-    $('hostTag').textContent = '🎙️ באולפן: ' + currentHostName();
-    $('listeners').textContent = '👂 ' + (listenerCount == null ? '—' : listenerCount) + ' מאזינים';
-    var icon = playing ? '⏸' : '▶';
+    $('hostTag').textContent = 'באולפן: ' + currentHostName();
+    $('listeners').textContent = (listenerCount == null ? '0' : listenerCount) + ' LISTENERS';
+    var icon = playing ? 'II' : '▶';
     $('play').textContent = icon;
     $('playMini').textContent = icon;
     var label = playing ? 'השהיה' : 'הפעלה';
@@ -228,9 +228,9 @@
     var t = (h - a[0]) / (b[0] - a[0]);
     return { top: mix(a[1], b[1], t), bot: mix(a[2], b[2], t), light: a[3] + (b[3] - a[3]) * t, warm: a[4] + (b[4] - a[4]) * t };
   }
-  var DAYC = ['#d49a64', '#b97a4a', '#8f5733'];
-  var NIGHTC = ['#26324d', '#1b2540', '#10172b'];
-  var WARMC = ['#e0826a', '#b85c58', '#7a3a4a'];
+  var DAYC = ['#f2a24e', '#dc7a2a', '#b85a1b'];
+  var NIGHTC = ['#8a4520', '#6a3217', '#4a220f'];   // הרים כתומים גם בלילה, רק כהים יותר
+  var WARMC = ['#ff8f4f', '#e5622b', '#a8401d'];
 
   /* ======================= ספקטרום (ויזואלייזר) ======================= */
   var N = 48;
@@ -313,14 +313,14 @@
   }
 
   /* ======================= החלון: שמיים והרי הערבה ======================= */
-  function ridge(xr, seed, mesa) {
-    var v = 0.5 + 0.22 * Math.sin(xr * 5.1 + seed) + 0.12 * Math.sin(xr * 11.7 + seed * 2.1) + 0.06 * Math.sin(xr * 23 + seed * 3.3);
-    return Math.min(v, mesa);
+  function peak(x, k, seed) { return Math.pow(1 - Math.abs(Math.sin(x * k + seed)), 1.7); }   // פסגות חדות
+  function ridge(xr, seed) {
+    return 0.16 + 0.55 * peak(xr, 5.0, seed) + 0.3 * peak(xr, 11.0, seed * 1.7) + 0.12 * peak(xr, 27.0, seed * 2.3);
   }
   var LAYERS = [
-    { scale: 0.52, mesa: 0.64, seed: 1.2, react: 0.16, map: 'rev' },
-    { scale: 0.42, mesa: 0.60, seed: 3.5, react: 0.24, map: 'lin' },
-    { scale: 0.30, mesa: 0.57, seed: 5.8, react: 0.34, map: 'sym' }
+    { scale: 1.0, seed: 1.2, react: 0.9, map: 'rev' },
+    { scale: 0.82, seed: 3.5, react: 1.2, map: 'lin' },
+    { scale: 0.6, seed: 5.8, react: 1.5, map: 'sym' }
   ];
 
   function windowScene(x, y, w, h, t, sky) {
@@ -370,7 +370,7 @@
         else if (L.map === 'rev') idx = Math.min(N - 1, Math.floor((1 - xr) * (N - 1)));
         else idx = Math.min(N - 1, Math.floor(xr * (N - 1)));
         var amp = spec[idx];
-        var hh = Math.floor(h * (L.scale * ridge(xr, L.seed, L.mesa) + amp * L.react));
+        var hh = Math.floor(h * L.scale * ridge(xr, L.seed) * (0.72 + amp * L.react * 0.9));
         var top = y + h - hh;
         R(x + xx, top, 1, hh, col);
         R(x + xx, top, 1, 1, hi);
@@ -385,7 +385,7 @@
   var PRESET = [0.7, 0.5, 0.8, 0.4, 0.6, 0.75, 0.55, 0.65];
   function mixer(x, y, w, h, ch, seed, t, crossfader) {
     R(x - 1, y - 1, w + 2, h + 2, '#000');
-    R(x, y, w, h, '#2b2d42'); R(x, y, w, 1, '#4a4e75'); R(x, y + h - 1, w, 1, '#1a1b2b');
+    R(x, y, w, h, '#4a4f57'); R(x, y, w, 1, '#8a919b'); R(x, y + h - 1, w, 1, '#23262b');
     var pad = h >= 40 ? 3 : 2, cw = (w - pad * 2) / ch;
     var kr = h >= 60 ? 3 : (h >= 34 ? 2 : 1);
     var ks = cw >= 14 ? 4 : 3;
@@ -414,7 +414,7 @@
       var lx = cx0 + Math.min(Math.floor(cw) - 2, Math.floor(cw / 2) + 3);
       for (var sgm = 0; sgm < nseg; sgm++) {
         var on = sgm < lit, ratio = sgm / nseg;
-        var lc = on ? (ratio > 0.8 ? '#e63946' : (ratio > 0.55 ? '#f1c40f' : '#2ecc71')) : '#1a1b2b';
+        var lc = on ? (ratio > 0.8 ? '#e63946' : (ratio > 0.55 ? '#f1c40f' : '#2ecc71')) : '#23262b';
         R(lx, fy1 - 1 - sgm * 2, 1, 1, lc);
       }
     }
@@ -427,72 +427,122 @@
   }
 
   /* ======================= סצנת מחשב ======================= */
-  var boardRect = null;
+  /* ======================= החדר (בהשראת "תדר פיקסל") ======================= */
+  var VINYL = ['#ff8a1f', '#f4e3c1', '#2a9d8f', '#d9792b', '#e9c46a', '#7fb7a4', '#c8553d', '#f4e3c1'];
+  function bookshelf(x, y, w, h, t) {
+    R(x - 2, y - 2, w + 4, h + 4, '#2a170b'); R(x, y, w, h, '#1a0f07');
+    var rows = 3, rh = Math.floor(h / rows);
+    for (var r = 0; r < rows; r++) {
+      var ry = y + r * rh, bx = x + 2, i = 0;
+      while (bx < x + w - 4) {
+        var bw = 3 + ((i * 7 + r * 3) % 3), bh = rh - 6 - ((i * 5 + r) % 4);
+        if (bx + bw > x + w - 2) break;
+        R(bx, ry + rh - 3 - bh, bw, bh, VINYL[(i + r * 3) % 8]);
+        R(bx, ry + rh - 3 - bh, bw, 1, 'rgba(255,255,255,.35)');
+        bx += bw + 1; i++;
+      }
+      R(x, ry + rh - 3, w, 3, '#7b4c2a'); R(x, ry + rh - 3, w, 1, '#a8683a');
+    }
+  }
+  function plant(px, py, s) {
+    R(px - 4 * s, py - 6 * s, 8 * s, 6 * s, '#c1440e'); R(px - 4 * s, py - 6 * s, 8 * s, s, '#e0662a');
+    var base = py - 6 * s;
+    var leaves = [[-14, -16, '#2a9d8f'], [-9, -22, '#1f7a6f'], [-3, -25, '#2a9d8f'], [4, -24, '#1f7a6f'], [10, -20, '#2a9d8f'], [15, -13, '#1f7a6f']];
+    leaves.forEach(function (L) {
+      line(px, base, px + L[0] * s / 2, base + L[1] * s / 2, L[2]);
+      line(px + 1, base, px + 1 + L[0] * s / 2, base + L[1] * s / 2, L[2]);
+      R(px + L[0] * s / 2 - 1, base + L[1] * s / 2 - 1, 3, 3, L[2]);
+    });
+  }
+  function rack(rx, ry, t) {
+    R(rx - 1, ry - 1, 26, 40, '#000'); R(rx, ry, 24, 38, '#2c3038');
+    for (var u = 0; u < 3; u++) {
+      var uy = ry + 2 + u * 12;
+      R(rx + 1, uy, 22, 10, '#3d424b'); R(rx + 1, uy, 22, 1, '#6d747f');
+      for (var l = 0; l < 4; l++) {
+        var on = playing && ((Math.floor(t * 4) + l + u) % 3 !== 0);
+        R(rx + 3 + l * 3, uy + 3, 2, 2, on ? (l > 2 ? '#ff8a1f' : '#4dff7c') : '#1a1c20');
+      }
+      R(rx + 16, uy + 3, 4, 4, '#9aa3ad');
+    }
+  }
+  function cat(cx, cy, t) {
+    var f = '#15171a';
+    R(cx, cy - 7, 10, 7, f); R(cx + 7, cy - 12, 6, 6, f);
+    R(cx + 7, cy - 14, 2, 2, f); R(cx + 11, cy - 14, 2, 2, f);
+    R(cx + 9, cy - 10, 1, 1, '#4dff7c'); R(cx + 11, cy - 10, 1, 1, '#4dff7c');
+    var tw = Math.round(Math.sin(t * 1.6) * 1.2);
+    R(cx - 2, cy - 4 + tw, 3, 2, f); R(cx - 4, cy - 6 + tw, 2, 3, f);
+  }
+  function stringLights(x, y, w, t) {
+    var n = Math.max(8, Math.floor(w / 9));
+    for (var i = 0; i <= n; i++) {
+      var px = x + (w * i) / n, sag = Math.sin((i / n) * Math.PI) * 5;
+      R(px, y + sag, 1, 1, '#000');
+      var lit = ((Math.floor(t * 1.3) + i) % 4) !== 0;
+      R(px - 1, y + sag + 1, 2, 3, lit ? ['#ffd27a', '#ff8a1f', '#fff1c1'][i % 3] : '#5a4a30');
+    }
+  }
+  function floorAndDesk(deskTop, t) {
+    // רצפת עץ
+    R(0, deskTop + 26, W, H - deskTop - 26, '#6b3f1f');
+    for (var xp = 18; xp < W; xp += 34) R(xp, deskTop + 28, 1, H - deskTop - 28, '#4f2e15');
+    R(0, deskTop + 26, W, 2, '#3a210e');
+    // שולחן
+    R(0, deskTop, W, 26, '#a8683a'); R(0, deskTop, W, 2, '#d49a64'); R(0, deskTop + 13, W, 1, '#8a5128');
+  }
+
   function drawDesktop(t, sky) {
-    var wx = Math.round(W * 0.2), ww = Math.round(W * 0.6), wy = Math.round(H * 0.13), wh = Math.round(H * 0.42);
+    var wx = Math.round(W * 0.2), ww = Math.round(W * 0.6), wy = Math.round(H * 0.22), wh = Math.round(H * 0.34);
     var deskTop = Math.round(H * 0.62);
     var k = H >= 330 ? 3 : 2;
     var cx = Math.round(W / 2);
 
-    // קיר
-    var wall = mix('#1b1426', '#3a2c4c', sky.light * 0.85);
+    // קיר: טורקיז-אפור חם, בלי סגול
+    var wall = mix('#1b2326', '#415a5e', sky.light * 0.85);
     R(0, 0, W, H, wall);
-    var stripe = mix(wall, '#000000', 0.12);
-    for (var xs = 0; xs < W; xs += 14) R(xs, 0, 1, deskTop, stripe);
-    R(0, deskTop - 10, W, 10, mix(wall, '#000000', 0.25));
+    var stripe = mix(wall, '#000000', 0.14);
+    for (var xs = 0; xs < W; xs += 10) R(xs, 0, 1, deskTop, stripe);
+    R(0, 0, W, 5, '#3a210e'); R(0, 5, W, 1, '#a8683a');           // קורת תקרה
+    R(0, deskTop - 10, W, 10, mix(wall, '#000000', 0.28));
 
     // חלון
     windowScene(wx, wy, ww, wh, t, sky);
-    var fr = '#140e1a';
+    var fr = '#3a210e';
     R(wx - 4, wy - 4, ww + 8, 4, fr); R(wx - 4, wy + wh, ww + 8, 4, fr); R(wx - 4, wy, 4, wh, fr); R(wx + ww, wy, 4, wh, fr);
-    R(wx + ww / 2 - 1, wy, 3, wh, fr); R(wx, wy + Math.round(wh * 0.62), ww, 2, fr);
-    R(wx - 7, wy + wh + 4, ww + 14, 4, '#8c5832'); R(wx - 7, wy + wh + 4, ww + 14, 1, '#b07a45');
+    R(wx + ww / 2 - 1, wy, 3, wh, fr); R(wx + ww / 4 - 1, wy, 2, wh, fr); R(wx + ww * 0.75 - 1, wy, 2, wh, fr);
+    R(wx - 7, wy + wh + 4, ww + 14, 4, '#a8683a'); R(wx - 7, wy + wh + 4, ww + 14, 1, '#d49a64');
+    stringLights(wx - 4, wy - 10, ww + 8, t);
 
     // שלט ON AIR
     var lit = (mode === 'live' && playing) || isLiveHost;
-    var sx = cx - 18, sy = wy - 18;
+    var sx = cx - 18, sy = Math.ceil(54 / SC) + 1;
     R(sx - 1, sy - 1, 38, 13, '#000');
     R(sx, sy, 36, 11, lit ? '#e63946' : '#4a1a1a');
-    if (lit) { c.globalAlpha = 0.22; R(sx - 5, sy - 5, 46, 21, '#ff5a5a'); c.globalAlpha = 1; }
+    if (lit) { c.globalAlpha = 0.22; R(sx - 5, sy - 4, 46, 21, '#ff5a5a'); c.globalAlpha = 1; }
     text('ON AIR', sx + 6, sy + 3, lit ? '#fff' : '#7a3a3a', 1);
 
-    // קיר תקליטים (שמאל)
-    var xl0 = Math.round(W * 0.035), aw = wx - 10 - xl0;
-    var dr = Math.round(Math.min(14, aw / 4));
-    var rot = t * (playing ? 2.4 : 0.35);
-    R(xl0 - 2, wy + wh * 0.3 + dr + 1, aw + 4, 3, '#5c3a21');
-    disc(Math.round(xl0 + aw * 0.3), Math.round(wy + wh * 0.14), dr, '#ffd166', rot);
-    disc(Math.round(xl0 + aw * 0.72), Math.round(wy + wh * 0.40), dr, '#ef476f', -rot);
-    disc(Math.round(xl0 + aw * 0.3), Math.round(wy + wh * 0.66), dr, '#06d6a0', rot * 0.7);
-    
+    // כוננית תקליטים וספרים (שמאל)
+    var xl0 = Math.round(W * 0.035), aw = wx - 12 - xl0;
+    if (aw > 30) bookshelf(xl0, wy - 6, aw, deskTop - wy - 12, t);
 
-    // לוח מודעות (ימין)
-    var bx = wx + ww + 12, bw = W - bx - Math.round(W * 0.035), by = wy, bh = Math.round(wh * 0.92);
-    if (bw > 24) {
-      boardRect = { x: bx, y: by, w: bw, h: bh };
-      R(bx - 3, by - 3, bw + 6, bh + 6, '#3d2514'); R(bx - 2, by - 2, bw + 4, bh + 4, '#5c3a21');
-      R(bx, by, bw, bh, '#b07a45');
-      for (var dd = 0; dd < 40; dd++) R(bx + (dd * 37) % bw, by + (dd * 23) % bh, 1, 1, '#9a6a3a');
-      var cols = ['#ffd166', '#ef476f', '#06d6a0', '#8ecae6', '#f4a261', '#cdb4db'];
-      var nw = Math.floor((bw - 9) / 2), nh = Math.floor((bh - 16) / 3);
-      for (var n = 0; n < 6; n++) {
-        var nx = bx + 3 + (n % 2) * (nw + 3), ny = by + 5 + Math.floor(n / 2) * (nh + 3);
-        R(nx + 1, ny + 1, nw, nh, 'rgba(0,0,0,.35)');
-        R(nx, ny, nw, nh, cols[n]);
-        for (var ln = 0; ln < Math.floor((nh - 6) / 3); ln++) R(nx + 2, ny + 4 + ln * 3, nw - 4 - (ln % 2) * 3, 1, 'rgba(0,0,0,.4)');
-        R(nx + Math.floor(nw / 2) - 1, ny - 1, 2, 2, '#e63946');
-      }
-    } else boardRect = null;
+    // ימין: צמח גבוה + ארון ציוד
+    var rx = wx + ww + 14, rw = W - rx - Math.round(W * 0.03);
+    if (rw > 30) {
+      rack(rx + Math.round((rw - 24) / 2), deskTop - 42, t);
+      R(rx + Math.round(rw / 2) - 6, wy + 22, 12, 2, '#a8683a');
+      plant(rx + Math.round(rw / 2), wy + 22, 2);
+    }
 
-    // רמקולים על השולחן
+    // רמקולים
     function speaker(sxp) {
       var sw = 22, sh = 30, sy2 = deskTop - sh + 6;
-      R(sxp - 1, sy2 - 1, sw + 2, sh + 2, '#000'); R(sxp, sy2, sw, sh, '#16161f');
-      R(sxp + sw / 2 - 2, sy2 + 5, 4, 4, '#2a2a38');
+      R(sxp - 1, sy2 - 1, sw + 2, sh + 2, '#000'); R(sxp, sy2, sw, sh, '#23262b');
+      R(sxp + sw / 2 - 2, sy2 + 5, 4, 4, '#3d424b');
       var rr = Math.round(5 + bass * 3);
       for (var dy = -rr; dy <= rr; dy++) for (var dx = -rr; dx <= rr; dx++) {
         var d = Math.sqrt(dx * dx + dy * dy);
-        if (d <= rr) R(sxp + sw / 2 + dx, sy2 + 19 + dy, 1, 1, d < rr * 0.35 ? '#555566' : (Math.floor(d) % 2 ? '#2a2a38' : '#1f1f2a'));
+        if (d <= rr) R(sxp + sw / 2 + dx, sy2 + 19 + dy, 1, 1, d < rr * 0.35 ? '#8a919b' : (Math.floor(d) % 2 ? '#3d424b' : '#2d3138'));
       }
     }
     var spL = Math.round(W * 0.07), spR = W - Math.round(W * 0.07) - 22;
@@ -500,16 +550,19 @@
 
     // כיסא
     R(cx - 19, deskTop - 20 * k + 4, 38, 20 * k, '#000');
-    R(cx - 18, deskTop - 20 * k + 5, 36, 20 * k - 1, '#1f2033');
-    R(cx - 12, deskTop - 20 * k - 2, 24, 7, '#000'); R(cx - 11, deskTop - 20 * k - 1, 22, 6, '#2b2d42');
+    R(cx - 18, deskTop - 20 * k + 5, 36, 20 * k - 1, '#2d3138');
+    R(cx - 12, deskTop - 20 * k - 2, 24, 7, '#000'); R(cx - 11, deskTop - 20 * k - 1, 22, 6, '#3d424b');
 
-    // שדרן/ית
+    // שדרן/ית: תמיד פונים אלינו
     Av.draw(c, currentHostCfg(), cx - 8 * k, deskTop - 19 * k, k, playing && mode === 'live', t);
 
-    // שולחן
-    R(0, deskTop, W, 26, '#8c5832'); R(0, deskTop, W, 2, '#b07a45'); R(0, deskTop + 13, W, 1, '#7b4c2a');
-    R(0, deskTop + 26, W, H - deskTop - 26, '#5c3a21'); R(0, deskTop + 26, W, 2, '#3d2514');
-    for (var xp = 30; xp < W; xp += 56) R(xp, deskTop + 28, 1, H - deskTop - 28, '#4a2e1a');
+    floorAndDesk(deskTop, t);
+
+    // פטפון על השולחן (ימין) + חתול
+    var tx = spR - 44, ty = deskTop - 2;
+    R(tx - 1, ty - 1, 34, 6, '#000'); R(tx, ty, 32, 5, '#6d747f'); R(tx, ty, 32, 1, '#9aa3ad');
+    disc(tx + 12, ty - 1, 7, '#ff8a1f', t * (playing ? 2.4 : 0.35));
+    cat(spL + 40, deskTop + 2, t);
 
     // מיקסרים
     var mw = Math.round(Math.min(W * 0.2, 128)), my = deskTop + 3, mh = 21;
@@ -522,24 +575,41 @@
     line(cx + 25, deskTop - 18, cx + 17, deskTop - 26, '#222'); line(cx + 26, deskTop - 18, cx + 18, deskTop - 26, '#111');
     R(cx + 12, deskTop - 34, 7, 10, '#000'); R(cx + 13, deskTop - 33, 5, 8, '#6c757d'); R(cx + 13, deskTop - 33, 5, 2, '#adb5bd');
 
-    // קקטוס וספל
-    R(spL + 28, deskTop - 4, 9, 7, '#c1440e'); R(spL + 30, deskTop - 14, 5, 11, '#2a9d8f'); R(spL + 27, deskTop - 10, 3, 2, '#2a9d8f'); R(spL + 36, deskTop - 8, 3, 2, '#2a9d8f');
-    R(spR - 22, deskTop + 2, 7, 7, '#e9ecef'); R(spR - 15, deskTop + 4, 2, 3, '#e9ecef'); R(spR - 21, deskTop + 3, 5, 2, '#6f4e37');
+    // ספל
+    R(spR - 22, deskTop + 2, 7, 7, '#f4e3c1'); R(spR - 15, deskTop + 4, 2, 3, '#f4e3c1'); R(spR - 21, deskTop + 3, 5, 2, '#6f4e37');
   }
 
-  /* ======================= סצנת טלפון: חלון + מיקסר בלבד ======================= */
+  /* ======================= סצנת טלפון: חלון + שדרן/ית + מיקסר ======================= */
   function drawMobile(t, sky) {
-    boardRect = null;
-    var wall = mix('#1b1426', '#3a2c4c', sky.light * 0.85);
+    var wall = mix('#1b2326', '#415a5e', sky.light * 0.85);
     R(0, 0, W, H, wall);
-    var topPad = Math.ceil(60 / SC), botPad = Math.ceil(104 / SC);
-    var wx = 4, ww = W - 8, wy = topPad, wh = Math.round(H * 0.3);
+    var stripe = mix(wall, '#000000', 0.14);
+    for (var xs = 0; xs < W; xs += 10) R(xs, 0, 1, H, stripe);
+    var topPad = Math.ceil(62 / SC), botPad = Math.ceil(78 / SC);
+    var wx = 4, ww = W - 8, wy = topPad + 6, wh = Math.round(H * 0.26);
     windowScene(wx, wy, ww, wh, t, sky);
-    var fr = '#140e1a';
+    var fr = '#3a210e';
     R(wx - 3, wy - 3, ww + 6, 3, fr); R(wx - 3, wy + wh, ww + 6, 3, fr); R(wx - 3, wy, 3, wh, fr); R(wx + ww, wy, 3, wh, fr);
-    R(wx - 4, wy + wh + 3, ww + 8, 3, '#8c5832');
-    var my = wy + wh + 14, mh = H - my - botPad;
-    mixer(4, my, W - 8, Math.max(40, mh), 5, 0, t, true);
+    R(wx + ww / 2 - 1, wy, 2, wh, fr);
+    R(wx - 4, wy + wh + 3, ww + 8, 3, '#a8683a');
+    stringLights(wx - 3, wy - 8, ww + 6, t);
+
+    var k = Math.max(2, Math.min(4, Math.floor(W / 36)));
+    var deskTop = wy + wh + 12 + 22 * k - 6 * k;
+    deskTop = Math.min(deskTop, H - botPad - 54);
+    var cx = Math.round(W / 2);
+    // כיסא + שדרן/ית
+    R(cx - 9 * k, deskTop - 14 * k, 18 * k, 14 * k + 4, '#000');
+    R(cx - 9 * k + 1, deskTop - 14 * k + 1, 18 * k - 2, 14 * k + 3, '#2d3138');
+    Av.draw(c, currentHostCfg(), cx - 8 * k, deskTop - 19 * k, k, playing && mode === 'live', t);
+    // מיקרופון
+    R(cx + 9 * k, deskTop - 10, 2, 12, '#222');
+    R(cx + 8 * k - 1, deskTop - 14, 6, 8, '#000'); R(cx + 8 * k, deskTop - 13, 4, 6, '#9aa3ad');
+    // שולחן + מיקסר
+    R(0, deskTop, W, H - deskTop, '#6b3f1f');
+    R(0, deskTop, W, 10, '#a8683a'); R(0, deskTop, W, 2, '#d49a64');
+    var my = deskTop + 6, mh = Math.max(34, H - my - botPad);
+    mixer(4, my, W - 8, mh, 5, 0, t, true);
   }
 
   /* ======================= מיני-ויזואלייזר ברצועה ======================= */
@@ -553,7 +623,7 @@
     mc.fillStyle = col;
     for (var x = 0; x < w; x++) {
       var idx = Math.min(N - 1, Math.floor(Math.abs(x / w - 0.5) * 2 * N * 0.8));
-      var hh = Math.floor(h * (0.35 * ridge(x / w, 3.5, 0.6) * 1.2 + spec[idx] * 0.55));
+      var hh = Math.floor(h * (0.75 * ridge(x / w, 3.5) * (0.72 + spec[idx] * 1.1)));
       mc.fillRect(x, h - hh, 1, hh);
     }
   }
@@ -585,42 +655,6 @@
     if (isMobile) drawMobile(t, sky); else drawDesktop(t, sky);
   }
   requestAnimationFrame(frame);
-
-  /* ======================= לוח מודעות ======================= */
-  var boardLoaded = false;
-  function openBoard() {
-    if (!boardLoaded) {
-      boardLoaded = true;
-      fetch('board.json').then(function (r) { return r.json(); }).then(function (notes) {
-        var list = $('boardList'); list.textContent = '';
-        notes.forEach(function (n, i) {
-          var d = document.createElement('div'); d.className = 'note'; d.style.background = n.color || ['#ffd166', '#ef476f', '#06d6a0', '#8ecae6', '#f4a261', '#cdb4db'][i % 6];
-          var b = document.createElement('b'); b.textContent = n.title || '';
-          var p = document.createElement('p'); p.textContent = n.text || '';
-          d.appendChild(b); d.appendChild(p);
-          if (n.link) { var a = document.createElement('a'); a.href = n.link; a.textContent = n.linkText || n.link; a.target = '_blank'; a.rel = 'noopener'; d.appendChild(a); }
-          list.appendChild(d);
-        });
-      }).catch(function () { $('boardList').textContent = 'לא ניתן לטעון את לוח המודעות כרגע.'; });
-    }
-    $('boardModal').hidden = false;
-  }
-  $('boardBtn').addEventListener('click', openBoard);
-  $('boardClose').addEventListener('click', function () { $('boardModal').hidden = true; });
-  $('boardModal').addEventListener('click', function (e) { if (e.target === this) this.hidden = true; });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') $('boardModal').hidden = true; });
-  canvas.addEventListener('click', function (e) {
-    if (!boardRect || isMobile) return;
-    var r = canvas.getBoundingClientRect();
-    var x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
-    if (x >= boardRect.x && x <= boardRect.x + boardRect.w && y >= boardRect.y && y <= boardRect.y + boardRect.h) openBoard();
-  });
-  canvas.addEventListener('mousemove', function (e) {
-    if (!boardRect || isMobile) { canvas.style.cursor = ''; return; }
-    var r = canvas.getBoundingClientRect();
-    var x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
-    canvas.style.cursor = (x >= boardRect.x && x <= boardRect.x + boardRect.w && y >= boardRect.y && y <= boardRect.y + boardRect.h) ? 'pointer' : '';
-  });
 
   /* ======================= תוכניות קודמות ======================= */
   var lib = [], filtered = [], shown = 0, PAGE = 48, libLoaded = false;
