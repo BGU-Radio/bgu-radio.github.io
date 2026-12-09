@@ -1064,8 +1064,12 @@
   $('sort').addEventListener('change', applyFilters);
   $('more').addEventListener('click', renderMore);
 
+  function enterAnim(el) {   // מעבר בין הדפים: הדף החדש נכנס בקפיצות פיקסל קטנות
+    el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
+  }
   function openLib(push) {
     document.body.classList.add('lib');
+    enterAnim($('library'));
     $('library').hidden = false;
     $('library').scrollTop = 0;
     loadLibrary();
@@ -1073,7 +1077,9 @@
     if (push) history.pushState({ lib: 1 }, '', '#archive');
   }
   function closeLib(push) {
+    var was = document.body.classList.contains('lib');
     document.body.classList.remove('lib');
+    if (was) enterAnim($('stage'));
     $('library').hidden = true;
     $('toTop').hidden = true;
     $('libBtn').textContent = 'ארכיון'; $('libBtn').setAttribute('aria-expanded', 'false');

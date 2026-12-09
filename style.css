@@ -62,8 +62,9 @@ body.app { display: flex; flex-direction: column; height: 100vh; height: 100dvh;
 .player .btn { background: #1d1f23; color: #ffd9b0; box-shadow: inset -3px -3px 0 #000, inset 3px 3px 0 #3d424b, var(--frame); }
 .player .btn:hover { background: #2a2d33; }
 .player .btn:active { box-shadow: inset 3px 3px 0 #000, inset -3px -3px 0 #3d424b, var(--frame); }
-.player .btn.play { background: #1d1f23; color: var(--accent); }
-.player.is-live .btn.play { color: #fff; }
+.player .btn.play { background: var(--accent); color: #111; box-shadow: inset -3px -3px 0 #c2570b, inset 3px 3px 0 #ffc48a, var(--frame); }   /* כתום על הצג השחור */
+.player .btn.play:hover { background: #ff9c3f; }
+.player .btn.play:active { box-shadow: inset 3px 3px 0 #c2570b, inset -3px -3px 0 #ffb06a, var(--frame); }
 .player .vol input { accent-color: #1d1f23; }
 .player .btn:focus-visible { outline-color: #000; }
 /* צג LCD */
@@ -95,7 +96,7 @@ body.lib #stage { display: none; }
 
 /* ---------- ארכיון: רקע אריחים כמו באתרים של פעם ---------- */
 /* הארכיון נגלל בתוך עצמו: הדף לא זז והנגן נשאר בדיוק באותו מקום */
-#library { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 28px 19px 48px; background: repeating-conic-gradient(#1b1e22 0 25%, #202328 0 50%) 0 0 / 8px 8px; }
+#library { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 28px 19px 48px; background: #23262b; }   /* אותו אפור כהה של חזית השולחן באולפן */
 .wrap { max-width: 1040px; margin: 0 auto; }
 .wrap-body { padding: 16px 16px 22px; }
 .filters { display: grid; grid-template-columns: minmax(0, 1fr) 220px 170px; gap: 14px; }
@@ -109,7 +110,7 @@ body.lib #stage { display: none; }
 .filters select option { background: #15171a; color: #fff; }
 #count { margin: 16px 0 14px; color: var(--muted); font-size: .88rem; font-weight: 600; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 18px; }
-.card { background: var(--panel2); display: flex; flex-direction: column; overflow: hidden; position: relative; min-width: 0; box-shadow: inset 3px 3px 0 #444a53, inset -3px -3px 0 #1d2024, var(--frame); }
+.card { background: #4a4f57; display: flex; flex-direction: column; overflow: hidden; position: relative; min-width: 0; box-shadow: inset 3px 3px 0 #8a919b, inset -3px -3px 0 #2a2e34, var(--frame); }   /* אותו אפור בהיר של הקונסולה */
 .card .badge { position: absolute; top: 9px; inset-inline-start: 9px; width: 36px; height: 45px; image-rendering: pixelated; box-shadow: var(--frame); }
 .card img { width: 100%; aspect-ratio: 1; object-fit: cover; background: #15171a; display: block; border-bottom: 3px solid #000; }
 .card .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
@@ -165,6 +166,12 @@ body.lib #stage { display: none; }
 @media (max-width: 340px) {
   .grid { grid-template-columns: 1fr; }
 }
+/* מעבר בין אולפן לארכיון: הארכיון עולה מלמטה, האולפן נוחת מלמעלה, בצעדים של פיקסלים */
+#library.enter { animation: pxUp .36s steps(9) both; }
+#stage.enter { animation: pxDown .36s steps(9) both; }
+@keyframes pxUp { from { opacity: 0; transform: translateY(48px); clip-path: inset(100% 0 0 0); } to { opacity: 1; transform: none; clip-path: inset(0); } }
+@keyframes pxDown { from { opacity: 0; transform: translateY(-32px); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(0); } }
 @media (prefers-reduced-motion: reduce) {
+  #library.enter, #stage.enter { animation: none; }
   .player.is-live .live-dot { animation: none; }
 }
