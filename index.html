@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body class="app">
 
@@ -54,25 +54,18 @@
   </div>
   <div class="act">
     <button id="liveBack" class="btn" type="button" hidden>לשידור חי</button>
-    <button id="schedBtn" class="btn" type="button" aria-controls="sched" aria-expanded="false">לו״ז</button>
     <button id="libBtn" class="btn" type="button" aria-controls="library" aria-expanded="false">ארכיון</button>
     <label class="vol"><span class="sr">עוצמה</span><input id="vol" name="volume" type="range" min="0" max="100" value="80"></label>
   </div>
   </div>
 </footer>
 
-<!-- ============ לו"ז שידורים ============ -->
-<section id="sched" class="sched win" role="dialog" aria-label="לוח שידורים" hidden>
-  <div class="win-bar"><h2>לוח שידורים</h2><span class="win-stripes" aria-hidden="true"></span><button id="schedClose" class="btn" type="button" aria-label="סגירה">✕</button></div>
-  <ol id="schedList" class="sched-list"><li class="sched-empty">טוען את הלו״ז…</li></ol>
-</section>
-
 <button id="toTop" class="btn primary" type="button" aria-label="חזרה לראש הדף" hidden>▲ למעלה</button>
 
 <audio id="audio" preload="none"></audio>
 <audio id="epAudio" preload="none"></audio>
 
-<script src="avatar.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="avatar.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

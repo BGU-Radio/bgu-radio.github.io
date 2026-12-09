@@ -12,7 +12,7 @@
     nowPlayingUrl: 'https://bguradio.co/api/nowplaying/bguradio',
     scheduleUrl: 'https://bguradio.co/api/station/bguradio/schedule'
   };
-  var schedule = [], schedFailed = false;   // לו"ז מהשרת: [{ name, start_timestamp, end_timestamp, is_now }]
+  var schedule = [];   // לו"ז מהשרת: [{ name, start_timestamp, end_timestamp, is_now }]
   var corsOK = false;          // האם לשרת הסטרים יש CORS (אז אפשר לנתח את האודיו באמת)
   var hostsData = { hosts: {}, shows: [] };   // hosts.json: שדרנים + תוכניות שמקשרות ביניהם
   var playlistName = '';
@@ -27,43 +27,21 @@
   /* ======================= לו"ז ======================= */
   var TZ = 'Asia/Jerusalem';
   var fmtTime = new Intl.DateTimeFormat('he-IL', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false });
-  var fmtDay = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
-  var fmtWeekday = new Intl.DateTimeFormat('he-IL', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'numeric' });
   function hm(ts) { return fmtTime.format(new Date(ts * 1000)); }
-  function dayLabel(ts) {
-    var d = fmtDay.format(new Date(ts * 1000)), now = Date.now();
-    if (d === fmtDay.format(new Date(now))) return 'היום';
-    if (d === fmtDay.format(new Date(now + 864e5))) return 'מחר';
-    return 'יום ' + fmtWeekday.format(new Date(ts * 1000));
-  }
   function loadSchedule() {
     if (!station.scheduleUrl) return;
     fetch(station.scheduleUrl, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (rows) {
       var nowS = Date.now() / 1000;
       schedule = (Array.isArray(rows) ? rows : []).filter(function (x) { return x && x.end_timestamp > nowS; })
         .sort(function (a, b) { return a.start_timestamp - b.start_timestamp; });
-      schedFailed = false; renderSchedule(); refreshText();
-    }).catch(function () { schedFailed = true; renderSchedule(); });
+      refreshText();
+    }).catch(function () {});
   }
   setInterval(loadSchedule, 10 * 60 * 1000);
   function currentSlot() {
     var nowS = Date.now() / 1000;
     for (var i = 0; i < schedule.length; i++) if (schedule[i].start_timestamp <= nowS && schedule[i].end_timestamp > nowS) return i;
     return -1;
-  }
-  function renderSchedule() {
-    var list = $('schedList'); list.textContent = '';
-    function li(cls, txt) { var e = document.createElement('li'); e.className = cls; if (txt) e.textContent = txt; list.appendChild(e); return e; }
-    if (!schedule.length) { li('sched-empty', schedFailed ? 'לא הצלחנו לטעון את הלו״ז כרגע.' : 'אין שידורים מתוכננים בקרוב.'); return; }
-    var cur = currentSlot(), lastDay = '';
-    schedule.slice(0, 30).forEach(function (x, i) {
-      var day = dayLabel(x.start_timestamp);
-      if (day !== lastDay) { li('sched-day', day); lastDay = day; }
-      var row = li('sched-item' + (i === cur ? ' now' : ''));
-      var t = document.createElement('time'); t.textContent = hm(x.start_timestamp) + '–' + hm(x.end_timestamp);
-      var n = document.createElement('span'); n.setAttribute('dir', 'auto'); n.textContent = x.title || x.name || '';
-      row.appendChild(t); row.appendChild(n);
-    });
   }
   function nextInfo() {   // "עד 16:00 · אחר כך Reggae"
     var i = currentSlot();
@@ -583,18 +561,6 @@
       }
     }
   }
-  function vine(x0, yBot, yTop, flip, t) {   // צמח מטפס על הקיר לצד החלון
-    var G = ['#2a9d8f', '#1f7a6f', '#3fbf8a'];
-    for (var y = yBot; y > yTop; y--) {
-      var sway = Math.sin(y * 0.22 + t * 0.9) * 0.8;
-      var px = x0 + flip * (Math.sin(y * 0.16) * 3 + sway);
-      R(px, y, 1, 1, '#1b5e4f');
-      if ((yBot - y) % 6 === 3) {
-        var side = ((yBot - y) / 6 | 0) % 2 ? 1 : -1, c1 = G[((yBot - y) / 6 | 0) % 3];
-        R(px + side * 2, y - 1, 3, 2, c1); R(px + side * 4, y - 2, 2, 2, c1); R(px + side * 2, y - 2, 2, 1, mix(c1, '#ffffff', 0.25));
-      }
-    }
-  }
   function shelf(x, y, w) {   // מדף עץ עם תומכים
     R(x - 1, y - 1, w + 2, 5, '#0d0e10');
     R(x, y, w, 3, '#a8683a'); R(x, y, w, 1, '#d49a64'); R(x, y + 2, w, 1, '#6b3f1f');
@@ -668,7 +634,6 @@
     var w1 = 16 * u1, w2 = 28 * u2, h1 = 6 * u1, h2 = 6 * u2, gap = Math.max(3, Math.round(u1 * 1.6)), h = h1 + gap + h2;
     var cx = x + w / 2;
     // הילה רכה על הקיר
-    c.globalAlpha = 0.07; R(cx - w1 / 2 - 6, y - 5, w1 + 12, h + 10, '#ff7a1a'); R(cx - w1 / 2 - 2, y - 2, w1 + 4, h + 4, '#ff7a1a'); c.globalAlpha = 1;
     // תפסנים קטנים וכבל שיורד למטה
     R(cx - w1 / 2 + 1, y - 3, 2, 2, '#5a5f68'); R(cx + w1 / 2 - 3, y - 3, 2, 2, '#5a5f68');
     neonWord('BGU', Math.round(cx - w1 / 2), y, u1, t, true, -1);
@@ -750,114 +715,220 @@
     R(0, deskTop + 24, W, 2, '#ff8a1f');
   }
 
-  function drawDesktop(t, sky) {
-    var wx = Math.round(W * 0.22), ww = Math.round(W * 0.56);
-    var deskTop = Math.round(H * 0.69), k = 3, cx = Math.round(W / 2);
+  /* ======================= החדר: חוקים שהסצנה שומרת עליהם =======================
+     1. כל חפץ נשען על משהו: מדף, שולחן, תקרה או קיר, ויש לו צל מגע מתחתיו.
+     2. מקור אור אחד: החלון. הקיר בהיר ליד החלון וכהה בפינות; בלילה הניאון וה־ON AIR מאירים.
+     3. פרספקטיבה של נקודה אחת: תקרה למעלה, קירות צד שנסוגים פנימה, שולחן שהמשטח שלו נראה מלמעלה.
+     4. לכל חפץ יש סיבה להיות באולפן: ספוגים אקוסטיים, רמקולי מוניטור, מחשב, כוס קפה ודפי תסריט. */
 
-    var wall = mix('#1a1d21', '#3a4249', sky.light * 0.6);
-    R(0, 0, W, H, wall);
-    R(0, deskTop - 8, W, 8, mix(wall, '#000000', 0.35));
-
-    var wy = Math.max(22, Math.round(H * 0.17)), wh = Math.round(H * 0.63) - wy;
-    onAirSign(cx, 5, t);
-
-    // חלון הזכוכית לחדר ההקלטה
-    windowScene(wx, wy, ww, wh, t, sky);
+  function softGlow(x, y, w, h, col, a, steps) {   // הילה שדועכת בהדרגה במקום מלבן חד
+    for (var i = steps; i >= 1; i--) { var g = i * 3; c.globalAlpha = a / steps; R(x - g, y - g, w + g * 2, h + g * 2, col); }
+    c.globalAlpha = 1;
+  }
+  function contact(x, y, w) {   // צל מגע מתחת לחפץ
+    c.globalAlpha = 0.35; R(x - 1, y, w + 2, 1, '#000'); c.globalAlpha = 0.15; R(x - 2, y + 1, w + 4, 1, '#000'); c.globalAlpha = 1;
+  }
+  function room(cH, deskTop, sideW, lightX, sky) {   // תקרה, קירות צד וקיר אחורי עם אור מהחלון
+    var lit = mix('#262a31', '#4a525c', sky.light), dark = mix('#121418', '#2a3038', sky.light);
+    for (var x = 0; x < W; x += 2) {
+      var d = Math.min(1, Math.abs(x - lightX) / (W * 0.55));
+      R(x, cH, 2, deskTop - cH, mix(lit, dark, Math.pow(d, 1.25)));
+    }
+    // קירות צד (נסוגים): צבע כהה יותר וקו פינה
+    var side = mix(dark, '#000000', 0.25);
+    for (var y = 0; y < deskTop; y++) {
+      var sw = y < cH ? Math.round(sideW * y / cH) : sideW;
+      R(0, y, sw, 1, side); R(W - sw, y, sw, 1, side);
+    }
+    R(sideW, cH, 1, deskTop - cH, '#0d0e10'); R(W - sideW - 1, cH, 1, deskTop - cH, '#0d0e10');
+    // תקרה עם אריחים אקוסטיים, וצל רך מתחתיה
+    var ceil = mix('#1c1f23', '#2d3238', sky.light);
+    for (var yy = 0; yy < cH; yy++) {
+      var inset = Math.round(sideW * yy / cH);
+      R(inset, yy, W - inset * 2, 1, ceil);
+    }
+    for (var tx = 8; tx < W; tx += 16) line(tx, 0, W / 2 + (tx - W / 2) * 0.86, cH - 1, mix(ceil, '#000000', 0.3));   // קווי אריחים שמתכנסים למרכז
+    R(sideW, cH, W - sideW * 2, 1, '#0d0e10');
+    c.globalAlpha = 0.25; R(sideW, cH + 1, W - sideW * 2, 2, '#000'); c.globalAlpha = 0.12; R(sideW, cH + 3, W - sideW * 2, 2, '#000'); c.globalAlpha = 1;
+    // צל בפינה שבין הקיר לשולחן
+    c.globalAlpha = 0.3; R(0, deskTop - 3, W, 3, '#000'); c.globalAlpha = 1;
+  }
+  function hangingSign(cx, cH, sy, t) {   // שלט ON AIR תלוי מהתקרה על שני מוטות, עם כבל
+    R(cx - 14, cH, 1, sy - cH, '#5a6068'); R(cx + 13, cH, 1, sy - cH, '#5a6068');
+    R(cx - 16, cH, 5, 1, '#5a6068'); R(cx + 11, cH, 5, 1, '#5a6068');
+    line(cx + 18, sy + 4, cx + 22, cH, '#0d0e10');
+    onAirSign(cx, sy, t);
+  }
+  function windowFrame(wx, wy, ww, wh) {   // חלון שקוע בקיר: משקוף, עומק, אדן וצל תחתיו
     var fr = '#14161a';
     R(wx - 4, wy - 4, ww + 8, 4, fr); R(wx - 4, wy + wh, ww + 8, 4, fr); R(wx - 4, wy, 4, wh, fr); R(wx + ww, wy, 4, wh, fr);
-    R(wx + ww / 2 - 1, wy, 3, wh, fr);
-    R(wx - 4, wy - 4, ww + 8, 1, '#5a6068'); R(wx - 7, wy + wh + 4, ww + 14, 3, '#8a919b');
-    c.globalAlpha = 0.07; R(wx + 4, wy, 10, wh, '#ffffff'); R(wx + 18, wy, 4, wh, '#ffffff'); c.globalAlpha = 1;
-
-    // רמקולים
-    var spW = 22, spH = 28, spL = Math.round(W * 0.06), spR = W - spL - spW, spTop = deskTop - spH + 4;
-    function speaker(sxp) {
-      R(sxp - 1, spTop - 1, spW + 2, spH + 2, '#000'); R(sxp, spTop, spW, spH, '#23262b');
-      R(sxp + spW / 2 - 2, spTop + 4, 4, 4, '#3d424b');
-      var rr = Math.round(5 + bass * 3);
-      for (var dy = -rr; dy <= rr; dy++) for (var dx = -rr; dx <= rr; dx++) {
-        var d = Math.sqrt(dx * dx + dy * dy);
-        if (d <= rr) R(sxp + spW / 2 + dx, spTop + 18 + dy, 1, 1, d < rr * 0.35 ? '#8a919b' : (Math.floor(d) % 2 ? '#3d424b' : '#2d3138'));
+    R(wx + Math.floor(ww / 2) - 1, wy, 3, wh, fr);
+    c.globalAlpha = 0.35; R(wx, wy, ww, 2, '#000'); R(wx, wy, 2, wh, '#000'); c.globalAlpha = 1;   // עומק המשקוף
+    c.globalAlpha = 0.07; R(wx + 4, wy, 8, wh, '#ffffff'); R(wx + 15, wy, 3, wh, '#ffffff'); c.globalAlpha = 1;   // השתקפות
+    R(wx - 8, wy + wh + 4, ww + 16, 3, '#8a919b'); R(wx - 8, wy + wh + 4, ww + 16, 1, '#b8bec6');   // אדן
+    c.globalAlpha = 0.3; R(wx - 8, wy + wh + 7, ww + 16, 2, '#000'); c.globalAlpha = 1;
+  }
+  function trailingVine(x, y, len, dir, t) {   // פוטוס שנשפך מהעציץ ויורד מעבר לקצה המדף
+    var G = ['#2a9d8f', '#1f7a6f', '#3fbf8a'];
+    for (var i = 0; i < len; i++) {
+      var sway = Math.sin(t * 0.8 + i * 0.25) * (i / len) * 1.5;
+      var px = x + dir * (Math.min(i, 4) + Math.sin(i * 0.3) * 1.2) + sway, py = y + i;
+      R(px, py, 1, 1, '#1b5e4f');
+      if (i % 4 === 2) {
+        var side = (i / 4 | 0) % 2 ? 1 : -1, c1 = G[(i / 4 | 0) % 3];
+        R(px + side * 1, py, 3, 2, c1); R(px + side * 1, py, 2, 1, mix(c1, '#ffffff', 0.25));
       }
     }
-
-    // שני הקירות: מדף אחד בכל צד, באותו גובה, מעל הרמקולים.
-    // משמאל עציץ גבוה עם הדגלים, מימין רדיו. שלט ה־LED תלוי בקיר הימני, בגובה ראש החלון.
-    var xl0 = Math.round(W * 0.03), aw = wx - 12 - xl0, rx = wx + ww + 12;
-    var shLow = spTop - 6;
-    shelf(xl0, shLow, aw); shelf(rx, shLow, aw);
-    pottedPlant(xl0 + Math.round(aw / 2), shLow, 2, t);
-    radioBox(rx + Math.round((aw - 22) / 2), shLow, 22, t);
-    neonSign(rx, wy + 3, aw, t);
-    speaker(spL); speaker(spR);
-
-    // צמחים מטפסים משני צידי החלון
-    vine(wx - 9, deskTop - 10, wy - 2, 1, t);
-    vine(wx + ww + 9, deskTop - 10, wy - 2, -1, t);
-
-    // כיסא ושדרן/ית
-    R(cx - 19, deskTop - 20 * k + 4, 38, 20 * k, '#000');
-    R(cx - 18, deskTop - 20 * k + 5, 36, 20 * k - 1, '#2d3138');
-    R(cx - 12, deskTop - 20 * k - 2, 24, 7, '#000'); R(cx - 11, deskTop - 20 * k - 1, 22, 6, '#3d424b');
-    Av.draw(c, currentHostCfg(), cx - 8 * k, deskTop - 19 * k, k, isActive(), t);
-
-    // שולחן הקונסולה
-    R(0, deskTop, W, H - deskTop, '#343940'); R(0, deskTop, W, 2, '#6a717b'); R(0, deskTop + 12, W, 1, '#23262b');
-    R(0, deskTop + 13, W, 2, '#ff8a1f');
-
-    // שני מיקסרים זהים
-    var botPad = 3;
-    var mw = Math.round(Math.min(W * 0.2, 120)), my = deskTop + 14, mh = Math.max(24, Math.min(40, H - botPad - my));
-    mixer(cx - 26 - mw, my, mw, mh, 5, 0, t, false);
-    mixer(cx + 26, my, mw, mh, 5, 3, t, false);
-
-    // מיקרופון נמוך על זרוע: לא מסתיר את הפנים
-    R(cx + 36, deskTop + 8, 8, 3, '#111');
-    R(cx + 39, deskTop - 6, 2, 15, '#222');
+    R(x + dir * 4 + Math.sin(t * 0.8 + len * 0.25) * 1.5 - 1, y + len, 3, 3, G[0]);
+  }
+  function monitorBack(x, deskY, w, h) {   // מסך המחשב של השדר/ית, רואים את הגב שלו
+    softGlow(x, deskY - 5 - h, w, h, '#7fd0ff', 0.12, 4);   // אור המסך על הקיר שמאחוריו
+    R(x + w / 2 - 2, deskY - 5, 4, 5, '#2a2e34'); R(x + w / 2 - 6, deskY - 2, 12, 2, '#3a3e45');
+    R(x - 1, deskY - 5 - h - 1, w + 2, h + 2, '#0d0e10'); R(x, deskY - 5 - h, w, h, '#3a3e45'); R(x, deskY - 5 - h, w, 1, '#5a6068');
+    R(x + 3, deskY - 5 - h + 3, 5, 3, '#ff8a1f');   // מדבקה של התחנה
+    contact(x + w / 2 - 6, deskY, 12);
+  }
+  function mug(x, deskY, t) {   // כוס קפה עם אדים
+    R(x - 1, deskY - 7, 7, 7, '#0d0e10'); R(x, deskY - 6, 5, 6, '#f4e3c1'); R(x, deskY - 6, 5, 1, '#ffffff'); R(x + 1, deskY - 4, 3, 1, '#ff8a1f');
+    R(x + 5, deskY - 5, 2, 1, '#0d0e10'); R(x + 6, deskY - 4, 1, 2, '#0d0e10');
+    c.globalAlpha = 0.35;
+    for (var s = 0; s < 2; s++) { var o = Math.round(Math.sin(t * 2 + s * 2) * 1); R(x + 1 + s * 2 + o, deskY - 10 - s * 2, 1, 2, '#ffffff'); R(x + 2 + s * 2 - o, deskY - 13 - s * 2, 1, 2, '#ffffff'); }
+    c.globalAlpha = 1;
+    contact(x, deskY, 6);
+  }
+  function papers(x, deskY) {   // דפי תסריט על השולחן
+    R(x, deskY - 2, 12, 2, '#d8d2c4'); R(x + 2, deskY - 3, 12, 2, '#f1ede4');
+    R(x + 4, deskY - 3, 6, 1, '#9aa3ad');
+  }
+  function monitorSpeaker(x, deskY, w, h) {   // רמקול מוניטור שעומד על השולחן ופונה לשדר/ית
+    R(x - 1, deskY - h - 1, w + 2, h + 1, '#000'); R(x, deskY - h, w, h, '#23262b'); R(x, deskY - h, w, 1, '#3d424b');
+    R(x + w / 2 - 2, deskY - h + 3, 4, 4, '#3d424b');
+    var rr = Math.max(3, Math.round(w * 0.24 + bass * 2)), cy = deskY - Math.round(h * 0.38);
+    for (var dy = -rr; dy <= rr; dy++) for (var dx = -rr; dx <= rr; dx++) {
+      var d = Math.sqrt(dx * dx + dy * dy);
+      if (d <= rr) R(x + w / 2 + dx, cy + dy, 1, 1, d < rr * 0.35 ? '#8a919b' : (Math.floor(d) % 2 ? '#3d424b' : '#2d3138'));
+    }
+    contact(x, deskY, w);
+  }
+  function micArm(cx, k, deskTop) {   // מיקרופון על זרוע שמהודקת לשולחן
+    R(cx + 36, deskTop + 1, 8, 3, '#111');
+    R(cx + 39, deskTop - 6, 2, 8, '#222');
     line(cx + 40, deskTop - 6, cx + 31, deskTop - 11, '#222');
     R(cx + 25, deskTop - 17, 7, 10, '#000'); R(cx + 26, deskTop - 16, 5, 8, '#6c757d'); R(cx + 26, deskTop - 16, 5, 2, '#adb5bd');
     popFilter(cx + 22, deskTop - 12);
   }
+  function desk(deskTop, depth, sky, lightX, lightW) {   // משטח שולחן שנראה מלמעלה, קצה כתום, וחזית
+    R(0, deskTop, W, depth, '#454b54'); R(0, deskTop, W, 1, '#6a717b');
+    for (var x = 0; x < W; x += 9) R(x, deskTop + 2, 1, depth - 3, '#40464e');
+    c.globalAlpha = 0.18 * sky.light; R(lightX - lightW / 2, deskTop + 1, lightW, depth - 1, '#fff3d0'); c.globalAlpha = 1;   // אור מהחלון על השולחן
+    R(0, deskTop + depth, W, 2, '#ff8a1f'); R(0, deskTop + depth + 2, W, 1, '#8a3f0a');
+    R(0, deskTop + depth + 3, W, H - deskTop - depth - 3, '#2a2e34');
+    for (var p = 0; p < W; p += Math.max(40, Math.round(W / 6))) R(p, deskTop + depth + 3, 1, H, '#23262b');
+  }
+  function chairAndHost(cx, deskTop, k, t) {
+    R(cx - 19, deskTop - 20 * k + 4, 38, 20 * k, '#000');
+    R(cx - 18, deskTop - 20 * k + 5, 36, 20 * k - 1, '#2d3138');
+    R(cx - 12, deskTop - 20 * k - 2, 24, 7, '#000'); R(cx - 11, deskTop - 20 * k - 1, 22, 6, '#3d424b');
+    Av.draw(c, currentHostCfg(), cx - 8 * k, deskTop - 19 * k, k, isActive(), t);
+  }
+  function neonGlowOnWall(x, y, w, h, sky) {   // בלילה הניאון צובע את הקיר בכתום
+    softGlow(x + 4, y + 2, w - 8, Math.max(4, h - 4), '#ff7a1a', 0.12 + 0.18 * (1 - sky.light), 6);
+  }
+  function neonCable(x, fromY, toY) {   // הכבל של הניאון יורד לשקע בקיר
+    R(x, fromY, 1, toY - fromY, '#0d0e10');
+    R(x - 2, toY, 5, 4, '#c3c7cb'); R(x - 1, toY + 1, 1, 2, '#2a2e34'); R(x + 1, toY + 1, 1, 2, '#2a2e34');
+  }
 
-  /* ======================= סצנת טלפון: חלון + שדרן/ית + מיקסר ======================= */
-  function drawMobile(t, sky) {
-    var wall = mix('#1a1d21', '#3a4249', sky.light * 0.6);
-    R(0, 0, W, H, wall);
-    var botPad = 3, topPad = 22;
-    onAirSign(Math.round(W / 2), 5, t);
-    var k = Math.max(2, Math.min(4, Math.floor(W / 36)));
-    var mixH = Math.min(52, Math.round(H * 0.22));
-    var wx = 4, ww = W - 8, wy = topPad + 6;
-    var wh = Math.max(Math.round(H * 0.25), Math.min(Math.round(W * 1.1), H - botPad - mixH - 6 - wy - 12 - 16 * k));
+  function drawDesktop(t, sky) {
+    var cx = Math.round(W / 2), k = 3;
+    var cH = Math.max(10, Math.round(H * 0.075)), sideW = Math.max(8, Math.round(W * 0.035));
+    var deskTop = Math.round(H * 0.69), depth = 12;
+    var wx = Math.round(W * 0.25), ww = Math.round(W * 0.5);
+    var wy = cH + 19, wh = Math.round(H * 0.6) - wy;
+
+    room(cH, deskTop, sideW, cx, sky);
+
+    // ספוגים אקוסטיים משני צידי שלט ה־ON AIR, מעל החלון
+    var fw = Math.floor((ww / 2 - 30) / 8) * 8;
+    if (fw >= 16) { foam(cx - 26 - fw, cH + 5, fw, 8, false); foam(cx + 26, cH + 5, fw, 8, false); }
+    hangingSign(cx, cH, cH + 4, t);
+
     windowScene(wx, wy, ww, wh, t, sky);
-    var fr = '#14161a';
-    R(wx - 3, wy - 3, ww + 6, 3, fr); R(wx - 3, wy + wh, ww + 6, 3, fr); R(wx - 3, wy, 3, wh, fr); R(wx + ww, wy, 3, wh, fr);
-    R(wx + ww / 2 - 1, wy, 2, wh, fr);
-    R(wx - 4, wy + wh + 3, ww + 8, 3, '#8a919b');
+    windowFrame(wx, wy, ww, wh);
 
-    var deskTop = wy + wh + 12 + 22 * k - 6 * k;
-    deskTop = Math.min(deskTop, H - botPad - 40);
+    // קיר שמאל: מדף עם עציץ, דגלים, ופוטוס שנשפך למטה
+    var xl0 = sideW + 6, aw = wx - 12 - xl0, rx = wx + ww + 12;
+    var shY = deskTop - 40;
+    var px = xl0 + Math.round(aw / 2);
+    shelf(xl0, shY, aw);
+    pottedPlant(px, shY, 2, t);
+    trailingVine(px - 6, shY - 8, 20, -1, t);
+    trailingVine(px + 6, shY - 8, 14, 1, t + 1.7);
+    contact(px - 6, shY, 12);
+
+    // קיר ימין: שלט ניאון עם כבל לשקע, ומתחתיו מדף עם הרדיו
+    var nTop = cH + 7;
+    neonGlowOnWall(rx, nTop, aw, shY - 24 - nTop, sky);
+    var nh = neonSign(rx, nTop, aw, t);
+    neonCable(rx + aw - 4, nTop + nh + 3, deskTop - 10);
+    shelf(rx, shY, aw);
+    var rbx = rx + Math.round((aw - 22) / 2);
+    radioBox(rbx, shY, 22, t);
+    contact(rbx, shY, 22);
+
+    chairAndHost(cx, deskTop + 2, k, t);
+    desk(deskTop, depth, sky, cx, ww);
+
+    // על השולחן: רמקולים בקצוות, מסך ודפים משמאל, מיקרופון וקפה מימין
+    var deskY = deskTop + 7, spW = Math.max(14, Math.round(W * 0.06)), spH = Math.round(spW * 1.35);
+    monitorSpeaker(sideW + 4, deskY, spW, spH);
+    monitorSpeaker(W - sideW - 4 - spW, deskY, spW, spH);
+    var mw = Math.max(22, Math.round(W * 0.09));
+    monitorBack(cx - 34 - mw, deskY, mw, Math.round(mw * 0.62));
+    papers(cx - 30, deskY + 2);
+    micArm(cx, k, deskTop);
+    mug(cx + 50, deskY + 1, t);
+
+    // קונסולת השידור במרכז החזית
+    var cw = Math.round(Math.min(W * 0.44, 190)), my = deskTop + depth + 6, mh = Math.max(24, Math.min(42, H - 3 - my));
+    mixer(cx - Math.round(cw / 2), my, cw, mh, 8, 0, t, false);
+  }
+
+  /* ======================= סצנת טלפון: אותו חדר, מסודר לגובה ======================= */
+  function drawMobile(t, sky) {
     var cx = Math.round(W / 2);
-    // משמאל מדף עם העציץ והדגלים, מימין שלט ה־LED במקום מדף
+    var k = Math.max(2, Math.min(4, Math.floor(W / 36)));
+    var cH = Math.max(8, Math.round(H * 0.035)), sideW = 4;
+    var mixH = Math.min(52, Math.round(H * 0.22)), botPad = 3, depth = 8;
+    var wx = 8, ww = W - 16, wy = cH + 19;
+    var wh = Math.max(Math.round(H * 0.25), Math.min(Math.round(W * 1.05), H - botPad - mixH - 6 - depth - wy - 14 - 16 * k));
+    var deskTop = Math.min(wy + wh + 12 + 16 * k, H - botPad - 40);
+
+    room(cH, deskTop, sideW, cx, sky);
+    hangingSign(cx, cH, cH + 4, t);
+    windowScene(wx, wy, ww, wh, t, sky);
+    windowFrame(wx, wy, ww, wh);
+
+    // משמאל עציץ על מדף עם פוטוס, מימין ניאון עם כבל
     var fy = wy + wh + 12, fh = deskTop - fy - 4, fw = cx - 9 * k - 8;
     if (fh > 30 && fw > 22) {
-      var sy = fy + fh - 8;
-      shelf(3, sy, fw - 3);
-      pottedPlant(3 + Math.round((fw - 3) / 2), sy, 1, t);
-      neonSign(W - fw, fy + 4, fw - 3, t);
+      var sy = fy + fh - 10, px = 6 + Math.round((fw - 6) / 2);
+      shelf(6, sy, fw - 6);
+      pottedPlant(px, sy, 1, t);
+      trailingVine(px - 3, sy - 4, 10, -1, t);
+      contact(px - 3, sy, 6);
+      neonGlowOnWall(W - fw, fy + 4, fw - 6, fh - 12, sky);
+      var nh = neonSign(W - fw, fy + 4, fw - 6, t);
+      neonCable(W - 10, fy + 4 + nh + 3, deskTop - 8);
     }
-    // כיסא + שדרן/ית
-    R(cx - 9 * k, deskTop - 14 * k, 18 * k, 14 * k + 4, '#000');
-    R(cx - 9 * k + 1, deskTop - 14 * k + 1, 18 * k - 2, 14 * k + 3, '#2d3138');
-    Av.draw(c, currentHostCfg(), cx - 8 * k, deskTop - 19 * k, k, isActive(), t);
-    // מיקרופון
+    chairAndHost(cx, deskTop + 2, k, t);
+    desk(deskTop, depth, sky, cx, ww * 0.6);
+    var deskY = deskTop + 5;
     R(cx + 9 * k, deskTop - 10, 2, 12, '#222');
     R(cx + 8 * k - 1, deskTop - 14, 6, 8, '#000'); R(cx + 8 * k, deskTop - 13, 4, 6, '#9aa3ad');
-    // שולחן + מיקסר
-    R(0, deskTop, W, H - deskTop, '#343940');
-    R(0, deskTop, W, 10, '#454b54'); R(0, deskTop, W, 2, '#6a717b'); R(0, deskTop + 10, W, 1, '#ff8a1f');
-    var my = deskTop + 6, mh = Math.max(34, Math.min(H - my - botPad, mixH + Math.round(H * 0.1)));
-    mixer(4, my, W - 8, mh, 5, 0, t, true);
+    mug(cx - 9 * k - 10, deskY, t);
+    var my = deskTop + depth + 6, mh = Math.max(34, Math.min(H - my - botPad, mixH + Math.round(H * 0.1)));
+    mixer(6, my, W - 12, mh, 5, 0, t, true);
   }
 
   /* ======================= גודל ולולאת הציור ======================= */
@@ -959,7 +1030,7 @@
   function openLib(push) {
     document.body.classList.add('lib');
     $('library').hidden = false;
-    window.scrollTo(0, 0);
+    $('library').scrollTop = 0;
     loadLibrary();
     $('libBtn').textContent = 'אולפן'; $('libBtn').setAttribute('aria-expanded', 'true');
     if (push) history.pushState({ lib: 1 }, '', '#archive');
@@ -969,23 +1040,13 @@
     $('library').hidden = true;
     $('toTop').hidden = true;
     $('libBtn').textContent = 'ארכיון'; $('libBtn').setAttribute('aria-expanded', 'false');
-    window.scrollTo(0, 0);
     if (push && location.hash === '#archive') history.pushState({}, '', location.pathname + location.search);
   }
   $('libBtn').addEventListener('click', function () { if (document.body.classList.contains('lib')) closeLib(true); else openLib(true); });
   window.addEventListener('popstate', function () { if (location.hash === '#archive') openLib(false); else closeLib(false); });
-  window.addEventListener('scroll', function () { $('toTop').hidden = !document.body.classList.contains('lib') || window.scrollY < 240; }, { passive: true });
-  $('toTop').addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  $('library').addEventListener('scroll', function () { $('toTop').hidden = this.scrollTop < 240; }, { passive: true });
+  $('toTop').addEventListener('click', function () { $('library').scrollTo({ top: 0, behavior: 'smooth' }); });
 
-  function setSched(open) {
-    $('sched').hidden = !open; $('schedBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
-    $('schedBtn').classList.toggle('on', open);
-    if (open) renderSchedule();
-  }
-  $('schedBtn').addEventListener('click', function (e) { e.stopPropagation(); setSched($('sched').hidden); });
-  $('schedClose').addEventListener('click', function () { setSched(false); $('schedBtn').focus(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sched').hidden) { setSched(false); $('schedBtn').focus(); } });
-  document.addEventListener('click', function (e) { if (!$('sched').hidden && !$('sched').contains(e.target)) setSched(false); });
   if (window.ResizeObserver) {
     var playerRO = new ResizeObserver(function () { document.documentElement.style.setProperty('--player-h', $('player').offsetHeight + 'px'); });
     playerRO.observe($('player'));

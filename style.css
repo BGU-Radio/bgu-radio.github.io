@@ -57,7 +57,6 @@ button, input, select, a { touch-action: manipulation; }
 
 /* ---------- נגן תחתון: קבוע באולפן ובארכיון ---------- */
 body.app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
-body.app.lib { display: block; height: auto; overflow: visible; }
 .player { position: sticky; bottom: 0; z-index: 60; flex: none; padding-bottom: env(safe-area-inset-bottom); }
 .player-row { display: flex; align-items: center; gap: 16px; padding: 10px max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)); }
 /* צג LCD */
@@ -82,29 +81,14 @@ body.app.lib { display: block; height: auto; overflow: visible; }
 .act .btn { height: 44px; min-width: 80px; }
 .vol input { width: 90px; accent-color: var(--accent); }
 
-/* ---------- לו"ז ---------- */
-.sched {
-  position: fixed; z-index: 70; inset-inline-end: max(17px, env(safe-area-inset-left)); bottom: calc(var(--player-h, 110px) + 12px);
-  width: min(360px, calc(100vw - 34px)); max-height: min(70vh, 520px); display: flex; flex-direction: column;
-}
-.sched .win-bar .btn { min-height: 22px; width: 24px; padding: 0; font-size: .7rem; }
-.sched-list { list-style: none; overflow-y: auto; padding: 6px 3px 8px; }
-.sched-day { padding: 10px 12px 4px; font-size: .78rem; font-weight: 600; color: var(--muted); }
-.sched-item { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; align-items: baseline; padding: 7px 12px; }
-.sched-item time { font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; direction: ltr; }
-.sched-item span { font-weight: 600; color: #fff; overflow-wrap: anywhere; }
-.sched-item.now { background: repeating-linear-gradient(#0a0f0b 0 2px, #0e1510 2px 3px); }
-.sched-item.now time, .sched-item.now span { color: var(--lcd); }
-.sched-item.now span::after { content: "  · עכשיו"; color: var(--accent); }
-.sched-empty { padding: 12px; color: var(--muted); }
-
 /* ---------- במה: האולפן ממלא את מה שנשאר מהמסך ---------- */
 #stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--ink); }
 #scene { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated; }
 body.lib #stage { display: none; }
 
 /* ---------- ארכיון: רקע אריחים כמו באתרים של פעם ---------- */
-#library { min-height: 100vh; padding: 28px 19px 48px; background: repeating-conic-gradient(#1b1e22 0 25%, #202328 0 50%) 0 0 / 8px 8px; }
+/* הארכיון נגלל בתוך עצמו: הדף לא זז והנגן נשאר בדיוק באותו מקום */
+#library { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 28px 19px 48px; background: repeating-conic-gradient(#1b1e22 0 25%, #202328 0 50%) 0 0 / 8px 8px; }
 .wrap { max-width: 1040px; margin: 0 auto; }
 .wrap-body { padding: 16px 16px 22px; }
 .filters { display: grid; grid-template-columns: minmax(0, 1fr) 220px 170px; gap: 14px; }
@@ -156,7 +140,6 @@ body.lib #stage { display: none; }
   .act .btn { flex: 1; min-width: 0; height: 42px; padding: 0 8px; }
   .vol { display: none; }
   .np { font-size: .95rem; }
-  .sched { inset-inline: 11px; width: auto; }
   #library { padding: 14px 11px 40px; }
   .wrap-body { padding: 12px 10px 16px; }
   .filters { grid-template-columns: 1fr 1fr; gap: 12px; }
