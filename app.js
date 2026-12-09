@@ -13,7 +13,6 @@
     scheduleUrl: 'https://bguradio.co/api/station/bguradio/schedule'
   };
   var schedule = [];   // לו"ז מהשרת: [{ name, start_timestamp, end_timestamp, is_now }]
-  var corsOK = false;          // האם לשרת הסטרים יש CORS (אז אפשר לנתח את האודיו באמת)
   var hostsData = { hosts: {}, shows: [] };   // hosts.json: שדרנים + תוכניות שמקשרות ביניהם
   var playlistName = '';
   var songText = '', streamerName = '', isLiveHost = false, listenerCount = null;
@@ -22,7 +21,7 @@
     if (s.liveStreamUrl) station.liveStreamUrl = s.liveStreamUrl;
     if (s.nowPlayingUrl) station.nowPlayingUrl = s.nowPlayingUrl;
     if (s.scheduleUrl) station.scheduleUrl = s.scheduleUrl;
-  }).catch(function () {}).then(function () { probeCors(); poll(); loadSchedule(); });
+  }).catch(function () {}).then(function () { poll(); loadSchedule(); });
 
   /* ======================= לו"ז ======================= */
   var TZ = 'Asia/Jerusalem';
@@ -56,16 +55,6 @@
     if (!h.hosts && !h.shows) h = { hosts: h, shows: [] };   // תאימות לפורמט הישן: שם -> דמות
     hostsData = { hosts: h.hosts || {}, shows: h.shows || [] };
   }).catch(function () {});
-
-  function probeCors() {
-    // אם אפשר לקרוא את הסטרים בבקשת CORS, נוכל לחבר Analyser אמיתי. אחרת הויזואלייזר מדומה.
-    if (!window.AbortController) return;
-    var ac = new AbortController();
-    var to = setTimeout(function () { ac.abort(); }, 6000);
-    fetch(station.liveStreamUrl, { mode: 'cors', signal: ac.signal }).then(function () {
-      corsOK = true; clearTimeout(to); ac.abort();
-    }).catch(function () { corsOK = false; });
-  }
 
   function poll() {
     fetch(station.nowPlayingUrl, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
@@ -167,30 +156,12 @@
 
   /* ======================= שמע: שידור חי ======================= */
   var audio = $('audio'), epAudio = $('epAudio');
-  var actx = null, analyser = null, bins = null, analyserBad = false, zeroFrames = 0;
-
-  function setupAnalyser() {
-    if (actx || !corsOK) return;
-    try {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      actx = new AC();
-      analyser = actx.createAnalyser();
-      analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.7;
-      var src = actx.createMediaElementSource(audio);
-      src.connect(analyser);
-      analyser.connect(actx.destination);
-      bins = new Uint8Array(analyser.frequencyBinCount);
-    } catch (e) { actx = null; analyser = null; }
-  }
-
+  // השמע מתנגן ישר מנגן <audio> רגיל, בלי לעבור דרך Web Audio: זה הכי אמין בכל הדפדפנים (במיוחד אייפון)
   function playLive() {
     stopEpisode(true);
     mode = 'live'; epInfo = null; statusMsg = 'מתחבר לשידור…';
-    if (corsOK) audio.crossOrigin = 'anonymous'; else audio.removeAttribute('crossorigin');
+    audio.removeAttribute('crossorigin');
     audio.src = station.liveStreamUrl + (station.liveStreamUrl.indexOf('?') > -1 ? '&' : '?') + 't=' + Date.now();
-    setupAnalyser();
-    if (actx && actx.state === 'suspended') actx.resume();
     refreshText();
     var p = audio.play();
     if (p && p.catch) p.catch(function (err) {
@@ -312,20 +283,8 @@
 
   function updateSpectrum(t) {
     var target = new Float32Array(N);
-    var real = false;
-    if (playing && mode === 'live' && analyser && !analyserBad) {
-      analyser.getByteFrequencyData(bins);
-      var sum = 0;
-      for (var i = 0; i < bins.length; i++) sum += bins[i];
-      if (sum === 0) { if (++zeroFrames > 120) analyserBad = true; } else { zeroFrames = 0; real = true; }
-      if (real) {
-        for (var k = 0; k < N; k++) {
-          var idx = 1 + Math.floor(Math.pow(k / N, 1.6) * (bins.length * 0.8));
-          target[k] = Math.pow(bins[Math.min(bins.length - 1, idx)] / 255, 1.25);
-        }
-      }
-    }
-    if (!real) {
+    // מדי הרמה בחדר זזים בתנועה מדומה; השמע עצמו לא עובר ניתוח
+    {
       var pulse = 0.55 + 0.45 * Math.sin(t * 3.1);
       for (var j = 0; j < N; j++) {
         var f = (Math.sin(t * 1.7 + j * 0.55) + Math.sin(t * 2.9 + j * 1.3) + 2) / 4;
@@ -350,7 +309,9 @@
   function R(x, y, w, h, col) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
 
   var FONT = {
-    A: '010101111101101', B: '110101110101110', D: '110101101101110', G: '011100101101011', U: '101101101101111', I: '111010010010111', N: '101111111111101', O: '111101101101111', R: '110101110101101'
+    A: '010101111101101', B: '110101110101110', D: '110101101101110', G: '011100101101011', U: '101101101101111', I: '111010010010111', N: '101111111111101', O: '111101101101111', R: '110101110101101',
+    0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001111001111', 4: '101101111001001',
+    5: '111100111001111', 6: '111100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001111', ':': '000010000010000'
   };
   function text(str, x, y, col, k) {
     k = k || 1;
@@ -384,16 +345,53 @@
   }
 
   /* ======================= החלון: שמיים והרי הערבה ======================= */
-  function peak(x, k, seed) { return Math.pow(1 - Math.abs(Math.sin(x * k + seed)), 1.5); }   // פסגות חדות
-  function ridge(xr, seed) {   // רכס מאוזן: הרים בגבהים דומים עם שינויים מתונים, בלי פסגות קיצוניות
-    return 0.14 + 0.52 * peak(xr, 4.0, seed) + 0.26 * peak(xr, 9.0, seed * 1.7) + 0.08 * peak(xr, 21.0, seed * 2.3);
+  /* ======================= נוף הערבה מהחלון =======================
+     ארבע שכבות מאחור לקדימה: הרי אדום המשוננים והחיוורים באופק, מצוקים שטוחי ראש,
+     גבעות עם שכבות סלע (כמו בתמנע), ודיונות חול עם עץ שיטה. ככל שהשכבה רחוקה יותר היא קרובה יותר לצבע השמיים. */
+  var landCache = {};
+  function landTops(w, h) {
+    var key = w + 'x' + h;
+    if (landCache[key]) return landCache[key];
+    var L = [[], [], [], []];
+    for (var i = 0; i < w; i++) {
+      var r = i / w;
+      var jag = 0.5 * Math.sin(r * 7.1 + 1.3) + 0.3 * Math.sin(r * 15.7 + 0.4) + 0.2 * Math.abs(Math.sin(r * 31 + 2));
+      L[0][i] = Math.round(h * (0.44 - jag * 0.1));
+      var m = Math.min(1, Math.max(0, (Math.sin(r * 4.6 + 2.2) + 0.15) * 2.4));   // ראש שטוח ומדרון תלול
+      L[1][i] = Math.round(h * (0.7 - m * 0.13 + 0.008 * Math.sin(r * 47)));
+      L[2][i] = Math.round(h * (0.8 - (0.5 + 0.3 * Math.sin(r * 5.3 + 0.7) + 0.2 * Math.sin(r * 11 + 3)) * 0.07));
+      L[3][i] = Math.round(h * (0.9 - (0.5 + 0.5 * Math.sin(r * 3.4 + 4.1)) * 0.045));
+    }
+    return (landCache[key] = L);
   }
-  var holds = [];
-  var LAYERS = [
-    { scale: 1.0, seed: 1.2, react: 0.9, map: 'rev' },
-    { scale: 0.82, seed: 3.5, react: 1.2, map: 'lin' },
-    { scale: 0.6, seed: 5.8, react: 1.5, map: 'sym' }
-  ];
+  function landscape(x, y, w, h, sky, sunX) {
+    var T = landTops(w, h), n = 1 - sky.light, warm = sky.warm;
+    var DAY = ['#d9a487', '#c86a3c', '#9a4728', '#e7b46c'], NIGHT = ['#3c3856', '#3a2b40', '#2a1f2e', '#4a3c46'], SUNSET = ['#c98a8a', '#d0603a', '#8f3a24', '#e09a5a'];
+    for (var li = 0; li < 4; li++) {
+      var base = mix(mix(DAY[li], SUNSET[li], warm * 0.7), NIGHT[li], Math.min(1, n * 1.15));
+      if (li === 0) base = mix(base, sky.bot, 0.35);       // ערפל של מרחק
+      if (li === 1) base = mix(base, sky.bot, 0.12);
+      var shade = mix(base, '#000000', 0.22), lit = mix(base, '#ffffff', 0.16), stripe = mix(base, '#000000', 0.12);
+      var top = T[li];
+      for (var i = 0; i < w; i++) {
+        var ty = top[i], prev = top[Math.max(0, i - 1)], next = top[Math.min(w - 1, i + 1)];
+        var facesSun = (x + i < sunX) ? next < ty : prev < ty;   // מדרון שפונה אל השמש
+        var away = (x + i < sunX) ? next > ty + 1 : prev > ty + 1;
+        R(x + i, y + ty, 1, h - ty, away && li < 3 ? shade : base);
+        if (li === 1 || li === 2) for (var sy = ty + 3; sy < h; sy += 3) if (((sy + (i >> 3)) % 6) < 1) R(x + i, y + sy, 1, 1, stripe);   // שכבות סלע
+        if (!away && li < 3) R(x + i, y + ty, 1, 1, lit);
+        if (li === 3 && (i * 7 + ty) % 11 === 0) R(x + i, y + ty + 2, 1, 1, mix(base, '#ffffff', 0.25));   // גרגרי חול
+      }
+    }
+    acacia(x + Math.round(w * 0.74), y + T[3][Math.round(w * 0.74)], Math.max(1, Math.round(w / 90)), n);
+  }
+  function acacia(ax, ay, s, n) {   // עץ שיטה: גזע מתפצל וצמרת שטוחה
+    var trunk = mix('#4a3020', '#1a1418', n), leaf = mix('#5f7a3a', '#1e2a22', n), leafHi = mix('#7d9a4a', '#2a3a2c', n);
+    R(ax, ay - 7 * s, s, 7 * s, trunk);
+    line(ax, ay - 5 * s, ax - 3 * s, ay - 8 * s, trunk); line(ax, ay - 6 * s, ax + 3 * s, ay - 9 * s, trunk);
+    R(ax - 7 * s, ay - 10 * s, 14 * s, 2 * s, leaf); R(ax - 5 * s, ay - 11 * s, 10 * s, s, leaf); R(ax - 4 * s, ay - 11 * s, 6 * s, s, leafHi);
+    c.globalAlpha = 0.25; R(ax - 6 * s, ay, 12 * s, 1, '#000'); c.globalAlpha = 1;
+  }
 
   function windowScene(x, y, w, h, t, sky) {
     c.save();
@@ -431,31 +429,7 @@
       R(cx, cy, 22, 3, cloudCol); R(cx + 4, cy - 2, 12, 2, cloudCol); R(cx + 14, cy - 3, 6, 1, cloudCol);
     }
 
-    // הרי הערבה בשכבות, בנויים מתאי בלוק. כל עמודה מגיבה לפס תדר משלה, ותאים כהים נשארים לרגע מאחורי השיא
-    LAYERS.forEach(function (L, li) {
-      var base = mix(NIGHTC[li], DAYC[li], sky.light);
-      var col = mix(base, WARMC[li], sky.warm * 0.55);
-      var lo = mix(col, '#000000', 0.38), hi = mix(col, '#ffffff', 0.12), ghost = mix(col, '#000000', 0.62), cap = mix(col, '#ffffff', 0.3);
-      var nb = Math.floor(w / 5), off = (w - nb * 5) >> 1;
-      if (!holds[li] || holds[li].length !== nb) holds[li] = new Float32Array(nb);
-      for (var bi = 0; bi < nb; bi++) {
-        var xr = (bi + 0.5) / nb, idx;
-        if (L.map === 'sym') idx = Math.min(N - 1, Math.floor(Math.abs(xr - 0.5) * 2 * (N * 0.8)));
-        else if (L.map === 'rev') idx = Math.min(N - 1, Math.floor((1 - xr) * (N - 1)));
-        else idx = Math.min(N - 1, Math.floor(xr * (N - 1)));
-        var hh = Math.min(h * 0.8, h * L.scale * ridge(xr, L.seed) * (0.8 + spec[idx] * 0.34));
-        var rows = Math.floor(hh / 4);
-        holds[li][bi] = Math.max(rows, holds[li][bi] - 0.08);
-        var hold = Math.round(holds[li][bi]), bx = x + off + bi * 5;
-        for (var r = rows; r < hold; r++) R(bx, y + h - (r + 1) * 4, 4, 3, ghost);
-        R(bx, y + h - rows * 4, 4, rows * 4, lo);   // רקע כהה בין התאים: העמודה נקראת כהר מלא
-        for (var r2 = 0; r2 < rows; r2++) {
-          var cy = y + h - (r2 + 1) * 4;
-          R(bx, cy, 4, 3, r2 === rows - 1 ? cap : col);
-          R(bx, cy, 4, 1, hi);
-        }
-      }
-    });
+    landscape(x, y, w, h, sky, bx);
     c.restore();
   }
 
@@ -633,9 +607,10 @@
     var u1 = Math.max(1.2, Math.min(3, (w - 6) / 16)), u2 = Math.max(1, Math.min(u1 * 0.62, (w - 6) / 28));
     var w1 = 16 * u1, w2 = 28 * u2, h1 = 6 * u1, h2 = 6 * u2, gap = Math.max(3, Math.round(u1 * 1.6)), h = h1 + gap + h2;
     var cx = x + w / 2;
-    // הילה רכה על הקיר
-    // תפסנים קטנים וכבל שיורד למטה
-    R(cx - w1 / 2 + 1, y - 3, 2, 2, '#5a5f68'); R(cx + w1 / 2 - 3, y - 3, 2, 2, '#5a5f68');
+    // לוח אקריליק שקוף שמוחזק על הקיר בארבעה ברגי מרחק; השנאי מוסתר מאחוריו
+    var bx0 = Math.round(cx - w1 / 2 - 3), by0 = y - 3, bw = Math.round(w1 + 6), bh = Math.round(h + 6);
+    c.globalAlpha = 0.10; R(bx0, by0, bw, bh, '#cfe6ff'); c.globalAlpha = 0.18; R(bx0, by0, bw, 1, '#ffffff'); c.globalAlpha = 1;
+    [[bx0 + 1, by0 + 1], [bx0 + bw - 2, by0 + 1], [bx0 + 1, by0 + bh - 2], [bx0 + bw - 2, by0 + bh - 2]].forEach(function (q) { R(q[0], q[1], 1, 1, '#b8bec6'); });
     neonWord('BGU', Math.round(cx - w1 / 2), y, u1, t, true, -1);
     neonWord('RADIO', Math.round(cx - w2 / 2), Math.round(y + h1 + gap), u2, t, false, 4);
     return h;
@@ -721,9 +696,22 @@
      3. פרספקטיבה של נקודה אחת: תקרה למעלה, קירות צד שנסוגים פנימה, שולחן שהמשטח שלו נראה מלמעלה.
      4. לכל חפץ יש סיבה להיות באולפן: ספוגים אקוסטיים, רמקולי מוניטור, מחשב, כוס קפה ודפי תסריט. */
 
-  function softGlow(x, y, w, h, col, a, steps) {   // הילה שדועכת בהדרגה במקום מלבן חד
-    for (var i = steps; i >= 1; i--) { var g = i * 3; c.globalAlpha = a / steps; R(x - g, y - g, w + g * 2, h + g * 2, col); }
-    c.globalAlpha = 1;
+  function glow(cx, cy, rx, ry, rgb, a) {   // הילת אור עגולה ורכה, מתווספת לצבעים שמתחתיה
+    if (a <= 0.005) return;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    c.translate(cx, cy); c.scale(1, ry / rx);
+    var g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+    g.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); g.addColorStop(0.45, 'rgba(' + rgb + ',' + (a * 0.4) + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)');
+    c.fillStyle = g; c.fillRect(-rx, -rx, rx * 2, rx * 2);
+    c.restore();
+  }
+  function studioClock(x, y) {   // שעון אולפן: השעה האמיתית בישראל בספרות LED אדומות, ופס שניות
+    var hr = israelHour(), hh = Math.floor(hr), mm = Math.floor((hr - hh) * 60), sec = new Date().getSeconds();
+    var str = (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm, w = 22, h = 11;
+    R(x - 1, y - 1, w + 2, h + 2, '#000'); R(x, y, w, h, '#120707');
+    text(str, x + 2, y + 2, '#ff3b3b', 1);
+    for (var i = 0; i < 20; i++) R(x + 1 + i, y + 8, 1, 1, i < Math.round(sec / 3) ? '#ff3b3b' : '#3a1010');
+    glow(x + w / 2, y + h / 2, 16, 10, '255,60,60', 0.12);
   }
   function contact(x, y, w) {   // צל מגע מתחת לחפץ
     c.globalAlpha = 0.35; R(x - 1, y, w + 2, 1, '#000'); c.globalAlpha = 0.15; R(x - 2, y + 1, w + 4, 1, '#000'); c.globalAlpha = 1;
@@ -782,7 +770,7 @@
     R(x + dir * 4 + Math.sin(t * 0.8 + len * 0.25) * 1.5 - 1, y + len, 3, 3, G[0]);
   }
   function monitorBack(x, deskY, w, h) {   // מסך המחשב של השדר/ית, רואים את הגב שלו
-    softGlow(x, deskY - 5 - h, w, h, '#7fd0ff', 0.12, 4);   // אור המסך על הקיר שמאחוריו
+    glow(x + w / 2, deskY - 5 - h / 2, w * 0.9, h * 0.9, '127,208,255', 0.10);   // אור המסך על הקיר שמאחוריו
     R(x + w / 2 - 2, deskY - 5, 4, 5, '#2a2e34'); R(x + w / 2 - 6, deskY - 2, 12, 2, '#3a3e45');
     R(x - 1, deskY - 5 - h - 1, w + 2, h + 2, '#0d0e10'); R(x, deskY - 5 - h, w, h, '#3a3e45'); R(x, deskY - 5 - h, w, 1, '#5a6068');
     R(x + 3, deskY - 5 - h + 3, 5, 3, '#ff8a1f');   // מדבקה של התחנה
@@ -831,12 +819,8 @@
     R(cx - 12, deskTop - 20 * k - 2, 24, 7, '#000'); R(cx - 11, deskTop - 20 * k - 1, 22, 6, '#3d424b');
     Av.draw(c, currentHostCfg(), cx - 8 * k, deskTop - 19 * k, k, isActive(), t);
   }
-  function neonGlowOnWall(x, y, w, h, sky) {   // בלילה הניאון צובע את הקיר בכתום
-    softGlow(x + 4, y + 2, w - 8, Math.max(4, h - 4), '#ff7a1a', 0.12 + 0.18 * (1 - sky.light), 6);
-  }
-  function neonCable(x, fromY, toY) {   // הכבל של הניאון יורד לשקע בקיר
-    R(x, fromY, 1, toY - fromY, '#0d0e10');
-    R(x - 2, toY, 5, 4, '#c3c7cb'); R(x - 1, toY + 1, 1, 2, '#2a2e34'); R(x + 1, toY + 1, 1, 2, '#2a2e34');
+  function neonGlowOnWall(x, y, w, h, sky) {   // הניאון צובע את הקיר בכתום, חזק יותר בלילה
+    glow(x + w / 2, y + h / 2, w * 0.95, h * 1.1, '255,122,26', 0.10 + 0.22 * (1 - sky.light));
   }
 
   function drawDesktop(t, sky) {
@@ -852,6 +836,7 @@
     var fw = Math.floor((ww / 2 - 30) / 8) * 8;
     if (fw >= 16) { foam(cx - 26 - fw, cH + 5, fw, 8, false); foam(cx + 26, cH + 5, fw, 8, false); }
     hangingSign(cx, cH, cH + 4, t);
+    studioClock(Math.round((sideW + wx) / 2) - 11, cH + 10);   // שעון אולפן על הקיר השמאלי
 
     windowScene(wx, wy, ww, wh, t, sky);
     windowFrame(wx, wy, ww, wh);
@@ -870,7 +855,6 @@
     var nTop = cH + 7;
     neonGlowOnWall(rx, nTop, aw, shY - 24 - nTop, sky);
     var nh = neonSign(rx, nTop, aw, t);
-    neonCable(rx + aw - 4, nTop + nh + 3, deskTop - 10);
     shelf(rx, shY, aw);
     var rbx = rx + Math.round((aw - 22) / 2);
     radioBox(rbx, shY, 22, t);
@@ -919,7 +903,6 @@
       contact(px - 3, sy, 6);
       neonGlowOnWall(W - fw, fy + 4, fw - 6, fh - 12, sky);
       var nh = neonSign(W - fw, fy + 4, fw - 6, t);
-      neonCable(W - 10, fy + 4 + nh + 3, deskTop - 8);
     }
     chairAndHost(cx, deskTop + 2, k, t);
     desk(deskTop, depth, sky, cx, ww * 0.6);
