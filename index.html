@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body class="app">
 
@@ -22,8 +22,9 @@
 
 <!-- ============ תוכניות קודמות ============ -->
 <main id="library" hidden>
-  <div class="wrap">
-    <h2>ארכיון התוכניות</h2>
+  <div class="wrap win">
+    <div class="win-bar"><h2>ארכיון התוכניות</h2><span class="win-stripes" aria-hidden="true"></span><span class="px win-name">ARCHIVE</span></div>
+    <div class="wrap-body">
     <div class="filters">
       <label class="field grow"><span class="sr">חיפוש</span>
         <input id="q" name="q" type="search" enterkeyhint="search" spellcheck="false" placeholder="חיפוש לפי שם תוכנית, פרק או שדרן/ית…" autocomplete="off"></label>
@@ -35,11 +36,14 @@
     <p id="count" role="status" aria-live="polite">טוען את הארכיון…</p>
     <div id="grid" class="grid"></div>
     <button id="more" class="btn" type="button" hidden>עוד פרקים</button>
+    </div>
   </div>
 </main>
 
 <!-- ============ נגן תחתון: קבוע באולפן ובארכיון ============ -->
-<footer class="player" id="player" aria-label="נגן">
+<footer class="player win" id="player" aria-label="נגן">
+  <div class="win-bar" aria-hidden="true"><span class="px win-name">BGU RADIO</span><span class="win-stripes"></span><span class="px win-tag">ON AIR</span></div>
+  <div class="player-row">
   <div class="now">
     <button id="play" class="btn primary play" type="button" aria-label="הפעלה">▶</button>
     <div class="now-txt">
@@ -54,11 +58,12 @@
     <button id="libBtn" class="btn" type="button" aria-controls="library" aria-expanded="false">ארכיון</button>
     <label class="vol"><span class="sr">עוצמה</span><input id="vol" name="volume" type="range" min="0" max="100" value="80"></label>
   </div>
+  </div>
 </footer>
 
 <!-- ============ לו"ז שידורים ============ -->
-<section id="sched" class="sched" role="dialog" aria-label="לוח שידורים" hidden>
-  <div class="sched-head"><h2>לוח שידורים</h2><button id="schedClose" class="btn" type="button" aria-label="סגירה">✕</button></div>
+<section id="sched" class="sched win" role="dialog" aria-label="לוח שידורים" hidden>
+  <div class="win-bar"><h2>לוח שידורים</h2><span class="win-stripes" aria-hidden="true"></span><button id="schedClose" class="btn" type="button" aria-label="סגירה">✕</button></div>
   <ol id="schedList" class="sched-list"><li class="sched-empty">טוען את הלו״ז…</li></ol>
 </section>
 
@@ -67,7 +72,7 @@
 <audio id="audio" preload="none"></audio>
 <audio id="epAudio" preload="none"></audio>
 
-<script src="avatar.js"></script>
-<script src="app.js"></script>
+<script src="avatar.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

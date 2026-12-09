@@ -626,18 +626,53 @@
       if (i === 3) R(px + dir * (1 + i), py - ph + 2 + wob, 1, 1, '#0038b8');
     }
   }
-  function ledSign(x, y, w, t) {   // שלט LED של BGU RADIO
-    var kb = w >= 44 ? 3 : 2, kr = kb - 1, h = 5 * kb + 5 * kr + 10;
-    R(x - 1, y - 1, w + 2, h + 2, '#0d0e10'); R(x, y, w, h, '#0b0c0e');
-    var glow = 0.85 + 0.15 * Math.sin(t * 2.1), col = mix('#c9610f', '#ffb04a', glow);
-    var bw = (3 * 4 - 1) * kb, rw = (5 * 4 - 1) * kr;
-    c.globalAlpha = 0.18; R(x + Math.round((w - bw) / 2) - 1, y + 4, bw + 2, 5 * kb + 2, '#ff8a1f'); R(x + Math.round((w - rw) / 2) - 1, y + 7 + 5 * kb, rw + 2, 5 * kr + 2, '#ff8a1f'); c.globalAlpha = 1;
-    text('BGU', x + Math.round((w - bw) / 2), y + 5, col, kb);
-    text('RADIO', x + Math.round((w - rw) / 2), y + 8 + 5 * kb, col, kr);
-    c.globalAlpha = 0.4;   // רשת נקודות LED
-    for (var gx = 1; gx < w; gx += 2) R(x + gx, y, 1, h, '#000000');
-    for (var gy = 1; gy < h; gy += 2) R(x, y + gy, w, 1, '#000000');
-    c.globalAlpha = 1;
+  /* שלט ניאון כתום כמו במועדון: צינור עם ליבה בהירה, הילה כתומה על הקיר, ואות אחת שמהבהבת */
+  var NEON = {   // כל אות היא קווים על רשת 4x6
+    B: [[0,0,0,6],[0,0,3,0],[3,0,4,1],[4,1,4,2],[4,2,3,3],[0,3,3,3],[3,3,4,4],[4,4,4,5],[4,5,3,6],[3,6,0,6]],
+    G: [[4,1,3,0],[3,0,1,0],[1,0,0,1],[0,1,0,5],[0,5,1,6],[1,6,3,6],[3,6,4,5],[4,5,4,3],[4,3,2,3]],
+    U: [[0,0,0,5],[0,5,1,6],[1,6,3,6],[3,6,4,5],[4,5,4,0]],
+    R: [[0,6,0,0],[0,0,3,0],[3,0,4,1],[4,1,4,2],[4,2,3,3],[3,3,0,3],[2,3,4,6]],
+    A: [[0,6,0,2],[0,2,2,0],[2,0,4,2],[4,2,4,6],[0,4,4,4]],
+    D: [[0,0,0,6],[0,0,2,0],[2,0,4,2],[4,2,4,4],[4,4,2,6],[2,6,0,6]],
+    I: [[2,0,2,6],[1,0,3,0],[1,6,3,6]],
+    O: [[1,0,3,0],[3,0,4,1],[4,1,4,5],[4,5,3,6],[3,6,1,6],[1,6,0,5],[0,5,0,1],[0,1,1,0]]
+  };
+  function thick(x0, y0, x1, y1, w, col) {
+    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+    var dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx + dy, o = Math.floor(w / 2);
+    for (;;) {
+      R(x0 - o, y0 - o, w, w, col);
+      if (x0 === x1 && y0 === y1) break;
+      var e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+  }
+  function neonWord(str, x, y, u, t, big, flickerIdx) {
+    for (var i = 0; i < str.length; i++) {
+      var g = NEON[str[i]]; if (!g) continue;
+      var lx = x + i * 6 * u;
+      var off = i === flickerIdx && (Math.sin(t * 11.3) + Math.sin(t * 6.7 + 1.3) + Math.sin(t * 2.1)) > 2.15;   // הבהוב לא סדיר
+      var pass = off ? [[big ? 2 : 1, 1, '#4a2410']] :
+        big ? [[6, 0.08, '#ff6a00'], [4, 0.18, '#ff7a1a'], [2, 1, '#ff8a2a'], [1, 1, '#ffe0b5']]
+            : [[4, 0.12, '#ff6a00'], [2, 0.3, '#ff7a1a'], [1, 1, '#ffc283']];
+      pass.forEach(function (P) {
+        c.globalAlpha = P[1];
+        g.forEach(function (sg) { thick(lx + sg[0] * u, y + sg[1] * u, lx + sg[2] * u, y + sg[3] * u, P[0], P[2]); });
+      });
+      c.globalAlpha = 1;
+    }
+  }
+  function neonSign(x, y, w, t) {   // מחזיר את הגובה
+    var u1 = Math.max(1.2, Math.min(3, (w - 6) / 16)), u2 = Math.max(1, Math.min(u1 * 0.62, (w - 6) / 28));
+    var w1 = 16 * u1, w2 = 28 * u2, h1 = 6 * u1, h2 = 6 * u2, gap = Math.max(3, Math.round(u1 * 1.6)), h = h1 + gap + h2;
+    var cx = x + w / 2;
+    // הילה רכה על הקיר
+    c.globalAlpha = 0.07; R(cx - w1 / 2 - 6, y - 5, w1 + 12, h + 10, '#ff7a1a'); R(cx - w1 / 2 - 2, y - 2, w1 + 4, h + 4, '#ff7a1a'); c.globalAlpha = 1;
+    // תפסנים קטנים וכבל שיורד למטה
+    R(cx - w1 / 2 + 1, y - 3, 2, 2, '#5a5f68'); R(cx + w1 / 2 - 3, y - 3, 2, 2, '#5a5f68');
+    neonWord('BGU', Math.round(cx - w1 / 2), y, u1, t, true, -1);
+    neonWord('RADIO', Math.round(cx - w2 / 2), Math.round(y + h1 + gap), u2, t, false, 4);
     return h;
   }
   function flagAt(px, py, t, ph, dir) {   // דגל גאווה קטן נעוץ בעציץ
@@ -753,7 +788,7 @@
     shelf(xl0, shLow, aw); shelf(rx, shLow, aw);
     pottedPlant(xl0 + Math.round(aw / 2), shLow, 2, t);
     radioBox(rx + Math.round((aw - 22) / 2), shLow, 22, t);
-    ledSign(rx, wy, aw, t);
+    neonSign(rx, wy + 3, aw, t);
     speaker(spL); speaker(spR);
 
     // צמחים מטפסים משני צידי החלון
@@ -809,8 +844,7 @@
       var sy = fy + fh - 8;
       shelf(3, sy, fw - 3);
       pottedPlant(3 + Math.round((fw - 3) / 2), sy, 1, t);
-      var lh = 5 * 2 + 5 + 10;
-      ledSign(W - fw, fy + Math.max(0, Math.round((fh - lh) / 2)), fw - 3, t);
+      neonSign(W - fw, fy + 4, fw - 3, t);
     }
     // כיסא + שדרן/ית
     R(cx - 9 * k, deskTop - 14 * k, 18 * k, 14 * k + 4, '#000');
