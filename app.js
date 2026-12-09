@@ -853,10 +853,7 @@
 
     // ספוגים אקוסטיים משני צידי שלט ה־ON AIR, מעל החלון
     var fw = Math.floor((ww / 2 - 30) / 8) * 8;
-    // שעון האולפן בקצה שורת הספוגים, מעל החלון: שם תמיד יש לו מקום, בכל גודל חלון
-    var clockOn = fw >= 48, lf = clockOn ? fw - 32 : fw;
-    if (fw >= 16) { foam(cx - 26 - lf, cH + 5, lf, 8, false); foam(cx + 26, cH + 5, fw, 8, false); }
-    if (clockOn) studioClock(cx - 26 - fw, cH + 4);
+    if (fw >= 16) { foam(cx - 26 - fw, cH + 5, fw, 8, false); foam(cx + 26, cH + 5, fw, 8, false); }
     hangingSign(cx, cH, cH + 3, t);
 
     windowScene(wx, wy, ww, wh, t, sky);
@@ -868,7 +865,8 @@
     var nTop = cH + 7;
     // מדפים תמיד, חוץ ממסך צר מדי שאין בו מקום לניאון מעל הרדיו: אז העציץ עובר לעמוד על הרמקול והרדיו יורד
     var shelves = aw >= 32 && shY - 36 - nTop >= 16;
-    if (!clockOn && shelves && shY - 42 > cH + 18) studioClock(Math.round((sideW + wx) / 2) - 11, cH + 6);
+    // סימטריה: בראש הקיר השמאלי השעון, בראש הקיר הימני הניאון, ומתחת לשניהם מדפים
+    studioClock(xl0 + Math.round(aw / 2) - 11, nTop + 2);
 
     if (shelves) {
       // קיר שמאל: מדף עם עציץ, דגלים, ופוטוס שנשפך למטה
@@ -885,7 +883,6 @@
       radioBox(rbx, shY, 22, t);
       contact(rbx, shY, 22);
     } else {
-      if (!clockOn) studioClock(Math.round((sideW + wx) / 2) - 11, cH + 6);   // בלי מדפים הקיר השמאלי פנוי לשעון
       var nh2 = neonSign(rx, nTop + 4, aw, t, deskY - spH - 16 - nTop);
       neonGlowOnWall(rx, nTop + 4, aw, nh2, sky);
     }
@@ -954,7 +951,8 @@
     var sw = stage.clientWidth, sh = stage.clientHeight;
     if (sh < 200) return false;   // במצב רצועה לא מציירים את הסצנה
     isMobile = sh > sw * 0.9;   // סצנת טלפון רק כשהבמה גבוהה מרוחבה
-    SC = isMobile ? Math.max(2, Math.round(sw / 125)) : Math.max(3, Math.round(sh / 165));
+    // החדר תמיד בגובה של כ־165 פיקסלים, כדי שבמסך נמוך ורחב שום דבר (כמו שלט ה־ON AIR) לא יימחץ או יוסתר
+    SC = isMobile ? Math.max(2, Math.round(sw / 125)) : (sh >= 495 ? Math.round(sh / 165) : Math.max(1, sh / 165));
     var nw = Math.ceil(sw / SC), nh = Math.ceil(sh / SC);
     if (nw !== W || nh !== H) { W = nw; H = nh; canvas.width = W; canvas.height = H; }
     lastSW = sw; lastSH = sh;
