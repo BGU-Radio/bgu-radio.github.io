@@ -605,10 +605,11 @@
       if (e2 <= dx) { err += dx; y0 += sy; }
     }
   }
-  function neonWord(str, x, y, u, t, big, flickerIdx) {
+  function neonWord(str, x, y, u, t, big, flickerIdx, sp) {
+    sp = sp || 6;
     for (var i = 0; i < str.length; i++) {
       var g = NEON[str[i]]; if (!g) continue;
-      var lx = x + i * 6 * u;
+      var lx = x + i * sp * u;
       var off = i === flickerIdx && (Math.sin(t * 11.3) + Math.sin(t * 6.7 + 1.3) + Math.sin(t * 2.1)) > 2.15;   // הבהוב לא סדיר
       var pass = off ? [[big ? 2 : 1, 1, '#4a2410']] :
         big ? [[6, 0.08, '#ff6a00'], [4, 0.18, '#ff7a1a'], [2, 1, '#ff8a2a'], [1, 1, '#ffe0b5']]
@@ -621,6 +622,18 @@
     }
   }
   function neonSign(x, y, w, t, maxH) {   // מחזיר את הגובה; נכנס גם ברוחב וגם בגובה שיש לו
+    // שורה אחת: BGU RADIO. רק אם הקיר צר מדי (טלפון) חוזרים לשתי שורות
+    var sp = 6, u = (w - 4) / 52;
+    if (u < 1 && w - 4 >= 44) { sp = 5; u = 1; }   // קיר צר: אותיות קצת יותר צפופות, עדיין שורה אחת
+    if (u >= 1) {
+      u = u >= 2 ? 2 : 1;   // קנה מידה שלם: אחרת הקווים נמרחים והאותיות לא נקראות
+      var lw = (8 * sp + 4) * u, lh = 6 * u, lx = Math.round(x + (w - lw) / 2);
+      var px0 = lx - 3, py0 = y - 3, pw = Math.round(lw + 6), ph = Math.round(lh + 6);
+      c.globalAlpha = 0.10; R(px0, py0, pw, ph, '#cfe6ff'); c.globalAlpha = 0.18; R(px0, py0, pw, 1, '#ffffff'); c.globalAlpha = 1;
+      [[px0 + 1, py0 + 1], [px0 + pw - 2, py0 + 1], [px0 + 1, py0 + ph - 2], [px0 + pw - 2, py0 + ph - 2]].forEach(function (q) { R(q[0], q[1], 1, 1, '#b8bec6'); });
+      neonWord('BGU RADIO', lx, y, u, t, u >= 2, 8, sp);
+      return Math.round(lh);
+    }
     var u1 = Math.max(1.2, Math.min(2.2, (w * 0.72 - 6) / 16));
     if (maxH) u1 = Math.max(1, Math.min(u1, (maxH - 3) / (6 + 1.6 + 6 * 0.62)));
     var u2 = Math.max(1, Math.min(u1 * 0.62, (w - 6) / 28));
@@ -775,8 +788,15 @@
     R(wx - 8, wy + wh + 4, ww + 16, 3, '#8a919b'); R(wx - 8, wy + wh + 4, ww + 16, 1, '#b8bec6');   // אדן
     c.globalAlpha = 0.3; R(wx - 8, wy + wh + 7, ww + 16, 2, '#000'); c.globalAlpha = 1;
   }
-  function trailingVine(x, y, len, dir, t) {   // פוטוס שנשפך מהעציץ ויורד מעבר לקצה המדף
+  function trailingVine(x, y, len, dir, t, reach) {   // פוטוס: יוצא מהאדמה בתוך העציץ, עולה מעל השפה ונשפך למטה
     var G = ['#2a9d8f', '#1f7a6f', '#3fbf8a'];
+    reach = reach || 6;
+    for (var j = 0; j <= reach; j++) {   // קשת קטנה מעל שפת העציץ
+      var ay = y - Math.round(Math.sin(Math.PI * j / reach) * 3);
+      R(x + dir * j, ay, 1, 1, '#1b5e4f');
+      if (j === Math.round(reach / 2)) { R(x + dir * j - 1, ay - 2, 3, 2, G[2]); R(x + dir * j - 1, ay - 2, 2, 1, mix(G[2], '#ffffff', 0.25)); }
+    }
+    x += dir * reach; y += 1;
     for (var i = 0; i < len; i++) {
       var sway = Math.sin(t * 0.8 + i * 0.25) * (i / len) * 1.5;
       var px = x + dir * (Math.min(i, 4) + Math.sin(i * 0.3) * 1.2) + sway, py = y + i;
@@ -872,19 +892,20 @@
       // קיר שמאל: מדף עם עציץ, דגלים, ופוטוס שנשפך למטה
       shelf(xl0, shY, aw);
       pottedPlant(px, shY, 2, t);
-      trailingVine(px - 6, shY - 8, 20, -1, t);
-      trailingVine(px + 6, shY - 8, 14, 1, t + 1.7);
+      trailingVine(px - 3, shY - 11, 20, -1, t, 7);
+      trailingVine(px + 3, shY - 11, 14, 1, t + 1.7, 7);
       contact(px - 6, shY, 12);
       // קיר ימין: שלט ניאון, ומתחתיו מדף עם הרדיו
-      var nh = neonSign(rx, nTop, aw, t, shY - 36 - nTop);   // רווח מעל אנטנת הרדיו
-      neonGlowOnWall(rx, nTop, aw, nh, sky);
+      var nx = rx - 6, nw = W - sideW - 3 - nx;   // הניאון מקבל את כל רוחב הקיר הימני
+      var nh = neonSign(nx, nTop + 4, nw, t, shY - 36 - nTop);   // באותו גובה כמו השעון
+      neonGlowOnWall(nx, nTop + 4, nw, nh, sky);
       shelf(rx, shY, aw);
       var rbx = rx + Math.round((aw - 22) / 2);
       radioBox(rbx, shY, 22, t);
       contact(rbx, shY, 22);
     } else {
-      var nh2 = neonSign(rx, nTop + 4, aw, t, deskY - spH - 16 - nTop);
-      neonGlowOnWall(rx, nTop + 4, aw, nh2, sky);
+      var nh2 = neonSign(rx - 6, nTop + 4, W - sideW - 3 - (rx - 6), t, deskY - spH - 16 - nTop);
+      neonGlowOnWall(rx - 6, nTop + 4, W - sideW - 3 - (rx - 6), nh2, sky);
     }
 
     chairAndHost(cx, deskTop + 2, k, t);
@@ -896,7 +917,7 @@
     if (!shelves) {   // העציץ עומד על הרמקול השמאלי
       var ppx = sideW + 4 + Math.round(spW / 2);
       pottedPlant(ppx, deskY - spH, 2, t);
-      trailingVine(ppx + 6, deskY - spH - 8, 12, 1, t + 1.7);
+      trailingVine(ppx + 3, deskY - spH - 11, 12, 1, t + 1.7, 7);
     }
     var mw = Math.max(22, Math.round(W * 0.09));
     monitorBack(cx - 34 - mw, deskY, mw, Math.round(mw * 0.62));
@@ -930,7 +951,7 @@
       var sy = fy + fh - 10, px = 6 + Math.round((fw - 6) / 2);
       shelf(6, sy, fw - 6);
       pottedPlant(px, sy, 1, t);
-      trailingVine(px - 3, sy - 4, 10, -1, t);
+      trailingVine(px - 2, sy - 6, 10, -1, t, 4);
       contact(px - 3, sy, 6);
       neonGlowOnWall(W - fw, fy + 4, fw - 6, fh - 12, sky);
       var nh = neonSign(W - fw, fy + 4, fw - 6, t);
