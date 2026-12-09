@@ -809,25 +809,6 @@
     }
     R(x + dir * 4 + Math.sin(t * 0.8 + len * 0.25) * 1.5 - 1, y + len, 3, 3, G[0]);
   }
-  function looper(x, y, w, h, t, seed) {   // לופר בחזית השולחן: רשת כפתורים צבעוניים שנדלקים בקצב, וכפתורי הקלטה/ניגון
-    var PAD = ['#ff3b6b', '#ffb020', '#3fd0ff', '#7dff5a', '#b56bff', '#ff7a1a'];
-    R(x - 1, y - 1, w + 2, h + 2, '#000');
-    R(x, y, w, h, '#4a4f57'); R(x, y, w, 1, '#8a919b'); R(x, y + h - 1, w, 1, '#23262b');
-    var ps = h >= 36 ? 4 : 3, gap = 1, step = ps + gap;
-    var foot = 6;   // שורת כפתורי שליטה בתחתית
-    var cols = Math.floor((w - 4) / step), rows = Math.floor((h - 4 - foot) / step);
-    var ox = x + Math.floor((w - cols * step + gap) / 2), oy = y + 3;
-    var beat = Math.floor(t * 2.2), act = isActive();
-    for (var r = 0; r < rows; r++) for (var q = 0; q < cols; q++) {
-      var col = PAD[(q + r * 2 + seed) % PAD.length];
-      var on = act ? (q === beat % cols || ((q * 7 + r * 13 + seed * 5 + (beat >> 1)) % 6) < 2) : ((q * 3 + r + seed) % 5 === 0);
-      R(ox + q * step, oy + r * step, ps, ps, on ? col : mix(col, '#000000', 0.7));
-      if (on) R(ox + q * step, oy + r * step, ps - 1, 1, mix(col, '#ffffff', 0.45));
-    }
-    var fy = y + h - foot + 1;   // הקלטה, ניגון, עצירה
-    R(ox, fy, 4, 3, act && (t % 1) < 0.5 ? '#ff3b3b' : '#5a1a1a'); R(ox + 6, fy, 4, 3, act ? '#7dff5a' : '#1f4a1f'); R(ox + 12, fy, 4, 3, '#adb5bd');
-    for (var i = 0; i < 3; i++) { var kx = x + w - 6 - i * 6; R(kx, fy, 4, 3, '#23262b'); R(kx + 1, fy, 2, 1, PAD[(i + seed) % 6]); }
-  }
   function monitorBack(x, deskY, w, h) {   // מסך המחשב של השדר/ית, רואים את הגב שלו
     glow(x + w / 2, deskY - 5 - h / 2, w * 0.9, h * 0.9, '127,208,255', 0.10);   // אור המסך על הקיר שמאחוריו
     R(x + w / 2 - 2, deskY - 5, 4, 5, '#2a2e34'); R(x + w / 2 - 6, deskY - 2, 12, 2, '#3a3e45');
@@ -948,12 +929,6 @@
     // קונסולת השידור במרכז החזית
     var cw = Math.round(Math.min(W * 0.44, 190)), my = deskTop + depth + 6, mh = Math.max(24, Math.min(42, H - 3 - my));
     mixer(cx - Math.round(cw / 2), my, cw, mh, 8, 0, t, false);
-    // מסך רחב: שני לופרים צבעוניים משני צידי הקונסולה
-    var side = cx - Math.round(cw / 2) - 8 - (sideW + 4), lw = Math.min(70, side);
-    if (lw >= 34) {
-      looper(cx - Math.round(cw / 2) - 8 - lw, my, lw, mh, t, 0);
-      looper(cx + Math.round(cw / 2) + 8, my, lw, mh, t, 3);
-    }
   }
 
   /* ======================= סצנת טלפון: אותו חדר, מסודר לגובה ======================= */
