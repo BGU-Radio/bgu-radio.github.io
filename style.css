@@ -31,17 +31,16 @@ button, input, select, a { touch-action: manipulation; }
 
 /* ---------- כפתורי פיקסלים ---------- */
 .btn {
-  background: var(--silver); color: #111; border: 0; border-radius: 0;
+  background: #1d1f23; color: #ffd9b0; border: 0; border-radius: 0;
   min-height: 40px; padding: 0 14px; font-weight: 600; font-size: .9rem; line-height: 1;
   cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   text-decoration: none; white-space: nowrap;
-  box-shadow: inset -3px -3px 0 #8a9099, inset 3px 3px 0 #fff, var(--frame);
+  box-shadow: inset -3px -3px 0 #000, inset 3px 3px 0 #3d424b, var(--frame);
 }
-.btn:hover { background: #d6d9dc; }
-.btn:active { transform: translateY(2px); box-shadow: inset 3px 3px 0 #8a9099, inset -3px -3px 0 #e8eaec, var(--frame); }
-.btn.primary { background: var(--accent); box-shadow: inset -3px -3px 0 #c2570b, inset 3px 3px 0 #ffc48a, var(--frame); }
-.btn.primary:hover { background: #ff9c3f; }
-.btn.primary:active { box-shadow: inset 3px 3px 0 #c2570b, inset -3px -3px 0 #ffb06a, var(--frame); }
+.btn:hover { background: #2a2d33; }
+.btn:active { transform: translateY(2px); box-shadow: inset 3px 3px 0 #000, inset -3px -3px 0 #3d424b, var(--frame); }
+/* אותם כפתורים כהים כמו בנגן; הכפתור הראשי מסומן בכתום */
+.btn.primary { color: var(--accent); }
 .btn.on { background: #0b3d1c; color: var(--lcd); box-shadow: inset 3px 3px 0 #062611, inset -3px -3px 0 #1f7a3c, var(--frame); }
 .btn.small { min-height: 32px; padding: 0 10px; font-size: .8rem; }
 .btn:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid var(--lcd); outline-offset: 5px; }
