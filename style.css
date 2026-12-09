@@ -53,12 +53,20 @@ button, input, select, a { touch-action: manipulation; }
 .win-name { font-size: 10px; line-height: 1; color: var(--accent); white-space: nowrap; }
 .win-stripes { flex: 1; min-width: 12px; height: 9px; background: repeating-linear-gradient(var(--accent) 0 1px, transparent 1px 4px); opacity: .7; }
 .win-tag { font-size: 8px; line-height: 1; color: #5a5f68; white-space: nowrap; }
-.player.is-live .win-tag { color: #ff4d5a; }
 
 /* ---------- נגן תחתון: קבוע באולפן ובארכיון ---------- */
 body.app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
 .player { position: sticky; bottom: 0; z-index: 60; flex: none; padding-bottom: env(safe-area-inset-bottom); }
 .player-row { display: flex; align-items: center; gap: 16px; padding: 10px max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)); }
+/* פאנל כתום, כמו חזית של מכשיר רדיו; הכפתורים עליו כהים */
+.player.win { background: var(--accent); box-shadow: inset 3px 3px 0 #ffc48a, inset -3px -3px 0 #c2570b, 0 -3px 0 0 #000; }
+.player .btn { background: #1d1f23; color: #ffd9b0; box-shadow: inset -3px -3px 0 #000, inset 3px 3px 0 #3d424b, var(--frame); }
+.player .btn:hover { background: #2a2d33; }
+.player .btn:active { box-shadow: inset 3px 3px 0 #000, inset -3px -3px 0 #3d424b, var(--frame); }
+.player .btn.play { background: #1d1f23; color: var(--accent); }
+.player.is-live .btn.play { color: #fff; }
+.player .vol input { accent-color: #1d1f23; }
+.player .btn:focus-visible { outline-color: #000; }
 /* צג LCD */
 .now {
   flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 6px 12px 6px 6px;

@@ -364,6 +364,23 @@
     }
     return (landCache[key] = L);
   }
+  // ההרים הם גם המאזן: כל שכבה קופצת לפי פס תדר אחר (רחוקה = באס, קרובה = גבוהים), ונרגעת כשאין שמע
+  var LAND_AMP = [0.2, 0.13, 0.08, 0.035], liveBuf = [];
+  function liveTops(top, li, w, h) {
+    var out = liveBuf[li] && liveBuf[li].length === w ? liveBuf[li] : (liveBuf[li] = new Int16Array(w));
+    var amp = h * LAND_AMP[li];
+    for (var i = 0; i < w; i++) {
+      var xr = i / Math.max(1, w - 1), f;
+      if (li === 0) f = (1 - Math.abs(xr - 0.5) * 2) * 0.35;           // הרים רחוקים: באס, הכי גבוה באמצע
+      else if (li === 1) f = 0.1 + xr * 0.4;
+      else if (li === 2) f = 0.3 + (1 - xr) * 0.45;
+      else f = 0.6 + Math.abs(xr - 0.5) * 0.6;
+      var fi = Math.min(N - 1.001, f * (N - 1)), k = Math.floor(fi), fr = fi - k;
+      var lev = spec[k] * (1 - fr) + spec[k + 1] * fr;
+      out[i] = Math.max(1, Math.round(top[i] - (lev - 0.3) * amp * 1.4));
+    }
+    return out;
+  }
   function landscape(x, y, w, h, sky, sunX) {
     var T = landTops(w, h), n = 1 - sky.light, warm = sky.warm;
     var DAY = ['#d9a487', '#c86a3c', '#9a4728', '#e7b46c'], NIGHT = ['#3c3856', '#3a2b40', '#2a1f2e', '#4a3c46'], SUNSET = ['#c98a8a', '#d0603a', '#8f3a24', '#e09a5a'];
@@ -372,7 +389,7 @@
       if (li === 0) base = mix(base, sky.bot, 0.35);       // ערפל של מרחק
       if (li === 1) base = mix(base, sky.bot, 0.12);
       var shade = mix(base, '#000000', 0.22), lit = mix(base, '#ffffff', 0.16), stripe = mix(base, '#000000', 0.12);
-      var top = T[li];
+      var top = liveTops(T[li], li, w, h);
       for (var i = 0; i < w; i++) {
         var ty = top[i], prev = top[Math.max(0, i - 1)], next = top[Math.min(w - 1, i + 1)];
         var facesSun = (x + i < sunX) ? next < ty : prev < ty;   // מדרון שפונה אל השמש
@@ -603,8 +620,10 @@
       c.globalAlpha = 1;
     }
   }
-  function neonSign(x, y, w, t) {   // מחזיר את הגובה
-    var u1 = Math.max(1.2, Math.min(3, (w - 6) / 16)), u2 = Math.max(1, Math.min(u1 * 0.62, (w - 6) / 28));
+  function neonSign(x, y, w, t, maxH) {   // מחזיר את הגובה; נכנס גם ברוחב וגם בגובה שיש לו
+    var u1 = Math.max(1.2, Math.min(2.2, (w * 0.72 - 6) / 16));
+    if (maxH) u1 = Math.max(1, Math.min(u1, (maxH - 3) / (6 + 1.6 + 6 * 0.62)));
+    var u2 = Math.max(1, Math.min(u1 * 0.62, (w - 6) / 28));
     var w1 = 16 * u1, w2 = 28 * u2, h1 = 6 * u1, h2 = 6 * u2, gap = Math.max(3, Math.round(u1 * 1.6)), h = h1 + gap + h2;
     var cx = x + w / 2;
     // לוח אקריליק שקוף שמוחזק על הקיר בארבעה ברגי מרחק; השנאי מוסתר מאחוריו
@@ -627,8 +646,8 @@
   function pottedPlant(px, shelfY, s, t) {   // עציץ על מדף, עם שני הדגלים נעוצים באדמה ובולטים מעל העלים
     var soil = plant(px, shelfY, s);
     var leafTop = 11 * s;   // גובה העלים מעל האדמה
-    flagAt(px + s, soil, t, leafTop + 9, 1);
-    flagIL(px - s, soil, t, leafTop + 4, -1);
+    flagAt(px + s, soil, t, leafTop + 3, 1);   // דגלים נמוכים: מציצים מעל העלים בלי לגעת במה שמעליהם
+    flagIL(px - s, soil, t, leafTop - 1, -1);
   }
   function radioBox(x, shelfY, w, t) {   // רדיו טרנזיסטור קטן על המדף
     var h = 17; w = Math.max(16, Math.min(w, 24));
@@ -828,45 +847,60 @@
     var cH = Math.max(10, Math.round(H * 0.075)), sideW = Math.max(8, Math.round(W * 0.035));
     var deskTop = Math.round(H * 0.69), depth = 12;
     var wx = Math.round(W * 0.25), ww = Math.round(W * 0.5);
-    var wy = cH + 19, wh = Math.round(H * 0.6) - wy;
+    var wy = cH + 25, wh = Math.round(H * 0.6) - wy;   // רווח בין שלט ה־ON AIR למשקוף
 
     room(cH, deskTop, sideW, cx, sky);
 
     // ספוגים אקוסטיים משני צידי שלט ה־ON AIR, מעל החלון
     var fw = Math.floor((ww / 2 - 30) / 8) * 8;
-    if (fw >= 16) { foam(cx - 26 - fw, cH + 5, fw, 8, false); foam(cx + 26, cH + 5, fw, 8, false); }
-    hangingSign(cx, cH, cH + 4, t);
-    studioClock(Math.round((sideW + wx) / 2) - 11, cH + 10);   // שעון אולפן על הקיר השמאלי
+    // שעון האולפן בקצה שורת הספוגים, מעל החלון: שם תמיד יש לו מקום, בכל גודל חלון
+    var clockOn = fw >= 48, lf = clockOn ? fw - 32 : fw;
+    if (fw >= 16) { foam(cx - 26 - lf, cH + 5, lf, 8, false); foam(cx + 26, cH + 5, fw, 8, false); }
+    if (clockOn) studioClock(cx - 26 - fw, cH + 4);
+    hangingSign(cx, cH, cH + 3, t);
 
     windowScene(wx, wy, ww, wh, t, sky);
     windowFrame(wx, wy, ww, wh);
 
-    // קיר שמאל: מדף עם עציץ, דגלים, ופוטוס שנשפך למטה
     var xl0 = sideW + 6, aw = wx - 12 - xl0, rx = wx + ww + 12;
-    var shY = deskTop - 40;
-    var px = xl0 + Math.round(aw / 2);
-    shelf(xl0, shY, aw);
-    pottedPlant(px, shY, 2, t);
-    trailingVine(px - 6, shY - 8, 20, -1, t);
-    trailingVine(px + 6, shY - 8, 14, 1, t + 1.7);
-    contact(px - 6, shY, 12);
-
-    // קיר ימין: שלט ניאון עם כבל לשקע, ומתחתיו מדף עם הרדיו
+    var shY = deskTop - 40, px = xl0 + Math.round(aw / 2);
+    var deskY = deskTop + 7, spW = Math.max(14, Math.round(W * 0.06)), spH = Math.round(spW * 1.35);
     var nTop = cH + 7;
-    neonGlowOnWall(rx, nTop, aw, shY - 24 - nTop, sky);
-    var nh = neonSign(rx, nTop, aw, t);
-    shelf(rx, shY, aw);
-    var rbx = rx + Math.round((aw - 22) / 2);
-    radioBox(rbx, shY, 22, t);
-    contact(rbx, shY, 22);
+    // מדפים תמיד, חוץ ממסך צר מדי שאין בו מקום לניאון מעל הרדיו: אז העציץ עובר לעמוד על הרמקול והרדיו יורד
+    var shelves = aw >= 32 && shY - 36 - nTop >= 16;
+    if (!clockOn && shelves && shY - 42 > cH + 18) studioClock(Math.round((sideW + wx) / 2) - 11, cH + 6);
+
+    if (shelves) {
+      // קיר שמאל: מדף עם עציץ, דגלים, ופוטוס שנשפך למטה
+      shelf(xl0, shY, aw);
+      pottedPlant(px, shY, 2, t);
+      trailingVine(px - 6, shY - 8, 20, -1, t);
+      trailingVine(px + 6, shY - 8, 14, 1, t + 1.7);
+      contact(px - 6, shY, 12);
+      // קיר ימין: שלט ניאון, ומתחתיו מדף עם הרדיו
+      var nh = neonSign(rx, nTop, aw, t, shY - 36 - nTop);   // רווח מעל אנטנת הרדיו
+      neonGlowOnWall(rx, nTop, aw, nh, sky);
+      shelf(rx, shY, aw);
+      var rbx = rx + Math.round((aw - 22) / 2);
+      radioBox(rbx, shY, 22, t);
+      contact(rbx, shY, 22);
+    } else {
+      if (!clockOn) studioClock(Math.round((sideW + wx) / 2) - 11, cH + 6);   // בלי מדפים הקיר השמאלי פנוי לשעון
+      var nh2 = neonSign(rx, nTop + 4, aw, t, deskY - spH - 16 - nTop);
+      neonGlowOnWall(rx, nTop + 4, aw, nh2, sky);
+    }
 
     chairAndHost(cx, deskTop + 2, k, t);
     desk(deskTop, depth, sky, cx, ww);
 
     // על השולחן: רמקולים בקצוות, מסך ודפים משמאל, מיקרופון וקפה מימין
-    var deskY = deskTop + 7, spW = Math.max(14, Math.round(W * 0.06)), spH = Math.round(spW * 1.35);
     monitorSpeaker(sideW + 4, deskY, spW, spH);
     monitorSpeaker(W - sideW - 4 - spW, deskY, spW, spH);
+    if (!shelves) {   // העציץ עומד על הרמקול השמאלי
+      var ppx = sideW + 4 + Math.round(spW / 2);
+      pottedPlant(ppx, deskY - spH, 2, t);
+      trailingVine(ppx + 6, deskY - spH - 8, 12, 1, t + 1.7);
+    }
     var mw = Math.max(22, Math.round(W * 0.09));
     monitorBack(cx - 34 - mw, deskY, mw, Math.round(mw * 0.62));
     papers(cx - 30, deskY + 2);
@@ -884,12 +918,12 @@
     var k = Math.max(2, Math.min(4, Math.floor(W / 36)));
     var cH = Math.max(8, Math.round(H * 0.035)), sideW = 4;
     var mixH = Math.min(52, Math.round(H * 0.22)), botPad = 3, depth = 8;
-    var wx = 8, ww = W - 16, wy = cH + 19;
+    var wx = 8, ww = W - 16, wy = cH + 25;
     var wh = Math.max(Math.round(H * 0.25), Math.min(Math.round(W * 1.05), H - botPad - mixH - 6 - depth - wy - 14 - 16 * k));
     var deskTop = Math.min(wy + wh + 12 + 16 * k, H - botPad - 40);
 
     room(cH, deskTop, sideW, cx, sky);
-    hangingSign(cx, cH, cH + 4, t);
+    hangingSign(cx, cH, cH + 3, t);
     windowScene(wx, wy, ww, wh, t, sky);
     windowFrame(wx, wy, ww, wh);
 
