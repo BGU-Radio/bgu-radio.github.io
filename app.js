@@ -214,7 +214,7 @@
     if (playing) stopLive(); else playLive();
   }
   $('play').addEventListener('click', togglePlay);
-  function backToLive() { var already = mode === 'live' && playing; closeLib(true); if (!already) playLive(); }
+  function backToLive() { var already = mode === 'live' && playing; closeLib(); if (!already) playLive(); }
   $('liveBack').addEventListener('click', backToLive);
 
   $('vol').addEventListener('input', function () { var v = this.value / 100; audio.volume = v; epAudio.volume = v; });
@@ -624,15 +624,20 @@
   }
   function neonSign(x, y, w, t, maxH) {   // מחזיר את הגובה; נכנס גם ברוחב וגם בגובה שיש לו
     // שורה אחת: BGU RADIO. רק אם הקיר צר מדי (טלפון) חוזרים לשתי שורות
-    var sp = 6, u = (w - 4) / 52;
-    if (u < 1 && w - 4 >= 44) { sp = 5; u = 1; }   // קיר צר: אותיות קצת יותר צפופות, עדיין שורה אחת
+    // הגודל הכי גדול שנכנס ברוחב ובגובה; צעדים של חצי פיקסל כדי שהקווים יישארו חדים
+    var u = 0, sp = 6;
+    [3, 2.5, 2, 1.5, 1].some(function (cu) {
+      return [6, 5].some(function (cs) {
+        if ((8 * cs + 4) * cu <= w - 4 && (!maxH || 6 * cu <= maxH)) { u = cu; sp = cs; return true; }
+        return false;
+      });
+    });
     if (u >= 1) {
-      u = u >= 2 ? 2 : 1;   // קנה מידה שלם: אחרת הקווים נמרחים והאותיות לא נקראות
       var lw = (8 * sp + 4) * u, lh = 6 * u, lx = Math.round(x + (w - lw) / 2);
       var px0 = lx - 3, py0 = y - 3, pw = Math.round(lw + 6), ph = Math.round(lh + 6);
       c.globalAlpha = 0.10; R(px0, py0, pw, ph, '#cfe6ff'); c.globalAlpha = 0.18; R(px0, py0, pw, 1, '#ffffff'); c.globalAlpha = 1;
       [[px0 + 1, py0 + 1], [px0 + pw - 2, py0 + 1], [px0 + 1, py0 + ph - 2], [px0 + pw - 2, py0 + ph - 2]].forEach(function (q) { R(q[0], q[1], 1, 1, '#b8bec6'); });
-      neonWord('BGU RADIO', lx, y, u, t, u >= 2, 8, sp);
+      neonWord('BGU RADIO', Math.round(lx), Math.round(y), u, t, u >= 2.5, 8, sp);   // קו דק עד גודל גדול, כדי שהאותיות לא יימרחו
       return Math.round(lh);
     }
     var u1 = Math.max(1.2, Math.min(2.2, (w * 0.72 - 6) / 16));
@@ -851,8 +856,12 @@
     c.globalAlpha = 0.18 * sky.light; R(lightX - lightW / 2, deskTop + 1, lightW, depth - 1, '#fff3d0'); c.globalAlpha = 1;   // אור מהחלון על השולחן
     R(0, deskTop + depth, W, 2, '#ff8a1f'); R(0, deskTop + depth + 2, W, 1, '#8a3f0a');
     R(0, deskTop + depth + 3, W, H - deskTop - depth - 3, '#2a2e34');
-    for (var p = 0; p < W; p += Math.max(40, Math.round(W / 6))) R(p, deskTop + depth + 3, 1, H, '#23262b');
+    var step = Math.max(40, Math.round(W / 6));
+    for (var p = 0; p < W; p += step) R(p, deskTop + depth + 3, 1, H, '#23262b');
+    var k = stage.clientWidth / W, key = step + ':' + k;   // הפסים הכהים של חזית השולחן ממשיכים למטה לתוך הארכיון, באותם מקומות בדיוק
+    if (key !== deskKey) { deskKey = key; var ds = document.documentElement.style; ds.setProperty('--desk-step', (step * k) + 'px'); ds.setProperty('--desk-line', k + 'px'); }
   }
+  var deskKey = '';
   function chairAndHost(cx, deskTop, k, t) {
     R(cx - 19, deskTop - 20 * k + 4, 38, 20 * k, '#000');
     R(cx - 18, deskTop - 20 * k + 5, 36, 20 * k - 1, '#2d3138');
@@ -898,8 +907,9 @@
       contact(px - 6, shY, 12);
       // קיר ימין: שלט ניאון, ומתחתיו מדף עם הרדיו
       var nx = rx - 6, nw = W - sideW - 3 - nx;   // הניאון מקבל את כל רוחב הקיר הימני
-      var nh = neonSign(nx, nTop + 4, nw, t, shY - 36 - nTop);   // באותו גובה כמו השעון
-      neonGlowOnWall(nx, nTop + 4, nw, nh, sky);
+      var ny = wy - 4;   // הקצה העליון של הניאון בגובה הקצה העליון של החלון
+      var nh = neonSign(nx, ny, nw, t, shY - 28 - ny);   // ונגמר מעל אנטנת הרדיו
+      neonGlowOnWall(nx, ny, nw, nh, sky);
       shelf(rx, shY, aw);
       var rbx = rx + Math.round((aw - 22) / 2);
       radioBox(rbx, shY, 22, t);
@@ -988,10 +998,14 @@
     last = ms;
     var t = ms / 1000;
     updateSpectrum(t);
-    var sky = skyAt(israelHour());
-    if (document.body.classList.contains('lib')) return;
+    drawNow(t);
+  }
+  function drawNow(t) {
+    if (t === undefined) t = performance.now() / 1000;
+    if (!stageOnScreen) return;   // לא מציירים כשהאולפן מחוץ למסך
     if (!fitCanvas()) return;
     c.imageSmoothingEnabled = false;
+    var sky = skyAt(israelHour());
     if (isMobile) drawMobile(t, sky); else drawDesktop(t, sky);
   }
   requestAnimationFrame(frame);
@@ -1064,37 +1078,35 @@
   $('sort').addEventListener('change', applyFilters);
   $('more').addEventListener('click', renderMore);
 
-  function enterAnim(el) {   // מעבר בין הדפים: הדף החדש נכנס בקפיצות פיקסל קטנות
-    el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
+  /* דף אחד שנגלל: האולפן למעלה, הארכיון מתחתיו. הכפתור בנגן פשוט גולל לחלק השני */
+  var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var inArchive = false, stageOnScreen = true;
+  function goTo(el) { el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); }
+  function openLib() { loadLibrary(); goTo($('library')); }
+  function closeLib() { goTo($('stage')); }
+  $('libBtn').addEventListener('click', function () { if (inArchive) closeLib(); else openLib(); });
+  $('toTop').addEventListener('click', function () { goTo($('library')); });
+  if (window.IntersectionObserver) {
+    new IntersectionObserver(function (en) {   // הכפתור אומר לאן הוא ייקח: לארכיון כשרואים את האולפן, ולאולפן כשכבר בארכיון
+      var r = en[0];
+      stageOnScreen = r.isIntersecting;
+      inArchive = r.intersectionRatio < 0.5;
+      $('libBtn').textContent = inArchive ? 'אולפן' : 'ארכיון';
+      $('libBtn').setAttribute('aria-controls', inArchive ? 'stage' : 'library');
+      if (!inArchive) $('toTop').hidden = true;
+    }, { threshold: [0, 0.5, 1] }).observe($('stage'));
   }
-  function openLib(push) {
-    document.body.classList.add('lib');
-    enterAnim($('library'));
-    $('library').hidden = false;
-    $('library').scrollTop = 0;
-    loadLibrary();
-    $('libBtn').textContent = 'אולפן'; $('libBtn').setAttribute('aria-expanded', 'true');
-    if (push) history.pushState({ lib: 1 }, '', '#archive');
-  }
-  function closeLib(push) {
-    var was = document.body.classList.contains('lib');
-    document.body.classList.remove('lib');
-    if (was) enterAnim($('stage'));
-    $('library').hidden = true;
-    $('toTop').hidden = true;
-    $('libBtn').textContent = 'ארכיון'; $('libBtn').setAttribute('aria-expanded', 'false');
-    if (push && location.hash === '#archive') history.pushState({}, '', location.pathname + location.search);
-  }
-  $('libBtn').addEventListener('click', function () { if (document.body.classList.contains('lib')) closeLib(true); else openLib(true); });
-  window.addEventListener('popstate', function () { if (location.hash === '#archive') openLib(false); else closeLib(false); });
-  $('library').addEventListener('scroll', function () { $('toTop').hidden = this.scrollTop < 240; }, { passive: true });
-  $('toTop').addEventListener('click', function () { $('library').scrollTo({ top: 0, behavior: 'smooth' }); });
+  window.addEventListener('scroll', function () {
+    var lt = $('library').getBoundingClientRect().top;
+    $('toTop').hidden = lt > -300;   // "למעלה" מחזיר לראש הארכיון אחרי שגללו עמוק לתוכו
+  }, { passive: true });
 
   if (window.ResizeObserver) {
     var playerRO = new ResizeObserver(function () { document.documentElement.style.setProperty('--player-h', $('player').offsetHeight + 'px'); });
     playerRO.observe($('player'));
   }
 
-  if (location.hash === '#archive') openLib(false);
+  loadLibrary();
+  if (location.hash === '#archive') setTimeout(function () { $('library').scrollIntoView(); }, 0);
   refreshText();
 })();
